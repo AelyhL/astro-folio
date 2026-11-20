@@ -1,0 +1,21 @@
+---
+import { Icon } from 'astro-icon/components';
+
+export interface Props {
+  class?: string;
+}
+
+const { class: className = 'icon-btn' } = Astro.props;
+---
+
+<button
+  type="button"
+  data-theme-toggle
+  aria-label="Theme: System (click for Dark)"
+  title="Theme: System (click for Dark)"
+  class={className}
+>
+  <Icon name="lucide:sun-moon" class="theme-mode-icon size-5" data-mode="system" aria-hidden="true" />
+  <Icon name="lucide:sun" class="theme-mode-icon size-5" data-mode="light" aria-hidden="true" />
+  <Icon name="lucide:moon" class="theme-mode-icon size-5" data-mode="dark" aria-hidden="true" />
+</button>

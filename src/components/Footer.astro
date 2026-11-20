@@ -1,0 +1,100 @@
+---
+import { Icon } from 'astro-icon/components';
+import { siteConfig } from '../site.config';
+import { getYear } from '../utils/date';
+import { externalLinkAttrs, url } from '../utils/url';
+
+const currentYear = getYear(new Date());
+
+const { legal, poweredBy, copyrightSince, copyright } = siteConfig.footer;
+const copyrightYear =
+  copyrightSince && copyrightSince < currentYear
+    ? `${copyrightSince} - ${currentYear}`
+    : String(currentYear);
+const copyrightText = (copyright ?? '')
+  .replaceAll('{year}', copyrightYear)
+  .replaceAll('{author}', siteConfig.author);
+const { social } = siteConfig;
+
+const hasLeft = Boolean(legal?.length) || copyrightText !== '';
+const hasRight = social.length > 0 || siteConfig.rss.enable;
+const poweredByAlone = poweredBy && !hasLeft && !hasRight;
+
+const footerLinkClass = 'font-medium text-base-content transition-colors hover:text-accent';
+const rightAlone = hasRight && !hasLeft && !poweredBy;
+---
+
+<footer class="site-container mt-16 mb-5">
+  <div class="border-t border-base-content/10 pt-5">
+    <div
+      class="flex flex-col items-center justify-between gap-3 text-base text-subtext-1 sm:flex-row sm:gap-4"
+    >
+      {
+        hasLeft && (
+          <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center max-sm:flex-col sm:justify-start sm:text-left">
+            {legal?.map((item) =>
+              item.url ? (
+                <a
+                  href={url(item.url)}
+                  {...externalLinkAttrs(item.url)}
+                  class={footerLinkClass}
+                >
+                  {item.text}
+                </a>
+              ) : (
+                <span>{item.text}</span>
+              ),
+            )}
+            {copyrightText && <span>{copyrightText}</span>}
+          </div>
+        )
+      }
+
+      {
+        poweredBy && (
+          <div class={`text-center${poweredByAlone ? ' mx-auto' : ''}`}>
+            <span class="whitespace-nowrap">Powered by</span>{' '}
+            <span class="whitespace-nowrap"><a
+                href="https://astro.build"
+                {...externalLinkAttrs('https://astro.build')}
+                class={footerLinkClass}
+              >Astro</a>{' '}&amp;{' '}
+              <a
+                href="https://github.com/AelyhL/astro-folio"
+                {...externalLinkAttrs('https://github.com/AelyhL/astro-folio')}
+                class={footerLinkClass}
+              >Folio</a></span>
+          </div>
+        )
+      }
+
+      {
+        hasRight && (
+          <div class={`flex items-center gap-x-4${rightAlone ? ' ms-auto' : ''}`}>
+            {social.map((item) => (
+              <a
+                href={url(item.href)}
+                {...externalLinkAttrs(item.href)}
+                aria-label={item.label}
+                title={item.label}
+                class="inline-flex items-center text-base-content transition-colors hover:text-accent"
+              >
+                <Icon name={item.icon} class="size-6" aria-hidden="true" />
+              </a>
+            ))}
+            {siteConfig.rss.enable && (
+              <a
+                href={url('/rss.xml')}
+                aria-label="RSS Feed"
+                title="RSS Feed"
+                class="inline-flex items-center text-base-content transition-colors hover:text-accent"
+              >
+                <Icon name="lucide:rss" class="size-6" aria-hidden="true" />
+              </a>
+            )}
+          </div>
+        )
+      }
+    </div>
+  </div>
+</footer>

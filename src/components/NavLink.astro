@@ -1,0 +1,32 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { externalLinkAttrs } from '../utils/url';
+import HoverArrow from './HoverArrow.astro';
+
+export type Props = Omit<HTMLAttributes<'a'>, 'title'> & {
+  title?: string;
+  /** back：箭头朝左（‹ 返回）；ahead：箭头朝右（More ›） */
+  direction?: 'back' | 'ahead';
+};
+
+const { title, direction = 'back', href: rawHref, class: className, ...rest } = Astro.props;
+const href = rawHref == null ? undefined : String(rawHref);
+---
+
+<a
+  href={href}
+  {...externalLinkAttrs(href ?? '')}
+  {...rest}
+  class:list={[
+    'not-prose group inline-flex items-center gap-x-1.5 text-sm font-medium text-subtext-1 no-underline transition-colors hover:text-accent',
+    className,
+  ]}
+>
+  <slot name="before">
+    {direction === 'back' && <HoverArrow class="rotate-180 shrink-0 stroke-current" />}
+  </slot>
+  <slot>{title ? <span>{title}</span> : null}</slot>
+  <slot name="after">
+    {direction === 'ahead' && <HoverArrow class="shrink-0 stroke-current" />}
+  </slot>
+</a>

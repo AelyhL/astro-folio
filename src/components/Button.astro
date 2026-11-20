@@ -1,0 +1,40 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { Icon } from 'astro-icon/components';
+import { externalLinkAttrs } from '../utils/url';
+
+export type Props = Omit<HTMLAttributes<'a'> & HTMLAttributes<'button'>, 'title'> & {
+  as?: 'a' | 'button' | 'div' | 'span';
+  title?: string;
+  href?: string;
+  /** button：圆角 8 按钮；pill：圆角 12 标签形 */
+  variant?: 'button' | 'pill';
+  icon?: string;
+  class?: string;
+};
+
+const { as, title, href, variant = 'button', icon, class: className, ...rest } = Astro.props;
+
+const Tag = as ?? (href ? 'a' : 'span');
+const linkAttrs = Tag === 'a' && href ? { href, ...externalLinkAttrs(href) } : {};
+const buttonAttrs = Tag === 'button' && !('type' in rest) ? { type: 'button' as const } : {};
+---
+
+<Tag
+  {...linkAttrs}
+  {...buttonAttrs}
+  {...rest}
+  class:list={[
+    'not-prose group inline-flex items-center gap-x-1 text-sm no-underline',
+    variant === 'pill' ? 'rounded-xl' : 'rounded-lg',
+    'border border-base-content/10 bg-base-200 px-2 py-1 text-subtext-1 transition-colors hover:bg-surface-hover hover:text-base-content',
+    Tag !== 'a' && Tag !== 'button' && 'cursor-default',
+    className,
+  ]}
+>
+  <slot name="before">
+    {icon && <Icon name={icon} class="size-4 shrink-0" aria-hidden="true" />}
+  </slot>
+  <slot>{title ? <span>{title}</span> : null}</slot>
+  <slot name="after" />
+</Tag>

@@ -1,0 +1,32 @@
+---
+import { Image } from 'astro:assets';
+import { Icon } from 'astro-icon/components';
+import type { ResolvedIcon } from '../utils/icons';
+
+export interface Props {
+  icon: ResolvedIcon;
+  width?: number;
+  class?: string;
+}
+
+const { icon, width = 48, class: className = 'size-4' } = Astro.props;
+---
+
+{
+  icon.type === 'image' && (
+    <Image
+      src={icon.src}
+      alt=""
+      width={width}
+      loading="lazy"
+      decoding="async"
+      class:list={[className, 'object-contain']}
+    />
+  )
+}
+{
+  icon.type === 'raw' && (
+    <span class:list={[className, '[&_svg]:size-full']} set:html={icon.svg} aria-hidden="true" />
+  )
+}
+{icon.type === 'icon' && <Icon name={icon.name} class={className} aria-hidden="true" />}

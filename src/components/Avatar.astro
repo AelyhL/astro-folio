@@ -1,0 +1,36 @@
+---
+import { Image } from 'astro:assets';
+import { siteConfig } from '../site.config';
+import { resolveAvatar } from '../utils/avatar';
+
+export interface Props {
+  class?: string;
+  /** 渲染尺寸（传给 Image/img 的 width/height，单位 px） */
+  size?: number;
+}
+
+const {
+  class:
+    className = 'size-28 rounded-full bg-base-200/40 object-cover p-1 ring-1 ring-base-content/15',
+  size = 224,
+} = Astro.props;
+const avatar = await resolveAvatar();
+const imgAttrs = {
+  alt: siteConfig.author,
+  width: size,
+  height: size,
+  loading: 'eager' as const,
+  decoding: 'async' as const,
+  fetchpriority: 'high' as const,
+  class: className,
+};
+---
+
+{
+  avatar &&
+    (avatar.kind === 'asset' ? (
+      <Image src={avatar.image} {...imgAttrs} />
+    ) : (
+      <img src={avatar.src} {...imgAttrs} />
+    ))
+}
