@@ -1,0 +1,162 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import Lightbox from '../components/Lightbox.astro';
+import SearchModal from '../components/SearchModal.astro';
+import Toast from '../components/Toast.astro';
+import { siteConfig } from '../site.config';
+import { SITE_SECTION_LABELS } from '../utils/site-sections';
+import { THEME_COLORS } from '../utils/theme';
+import '../styles/global.css';
+
+export interface Props {
+  title?: string;
+  description?: string;
+  ogImage?: string;
+  ogImageAlt?: string;
+  type?: 'website' | 'article';
+  publishedTime?: string;
+  modifiedTime?: string;
+  tags?: string[];
+  noindex?: boolean;
+  hasMath?: boolean;
+  searchScope?: string;
+  indexable?: boolean;
+  glow?: boolean;
+  glowColor?: string;
+}
+
+const {
+  title,
+  description,
+  ogImage,
+  ogImageAlt,
+  type = 'website',
+  publishedTime,
+  modifiedTime,
+  tags,
+  noindex = false,
+  hasMath = false,
+  searchScope,
+  indexable = false,
+  glow = false,
+  glowColor,
+} = Astro.props;
+
+const resolvedGlowColor = glowColor?.trim() || undefined;
+const sectionLabelsJson = JSON.stringify(SITE_SECTION_LABELS);
+---
+
+<!doctype html>
+<html lang={siteConfig.locale.lang} data-theme-mode="system">
+  <head>
+    <BaseHead
+      title={title}
+      description={description}
+      ogImage={ogImage}
+      ogImageAlt={ogImageAlt}
+      type={type}
+      publishedTime={publishedTime}
+      modifiedTime={modifiedTime}
+      tags={tags}
+      noindex={noindex}
+      hasMath={hasMath}
+    />
+    <slot name="head" />
+    <link rel="expect" href="#main-content" blocking="render" />
+    <script is:inline define:vars={{ themeColors: THEME_COLORS }}>
+      (() => {
+        const KEY = 'theme';
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const isMode = (v) => v === 'system' || v === 'light' || v === 'dark';
+
+        const readMode = () => {
+          try {
+            const v = localStorage.getItem(KEY);
+            return isMode(v) ? v : 'system';
+          } catch {
+            return 'system';
+          }
+        };
+
+        const apply = (mode = readMode(), doc = document) => {
+          const root = doc.documentElement;
+          const theme = mode === 'light' ? 'latte' : mode === 'dark' ? 'mocha' : mq.matches ? 'mocha' : 'latte';
+          if (root.getAttribute('data-theme-mode') !== mode) root.setAttribute('data-theme-mode', mode);
+          if (root.getAttribute('data-theme') !== theme) root.setAttribute('data-theme', theme);
+          const meta = doc.querySelector('meta[name="theme-color"]');
+          const color = themeColors[theme];
+          if (meta && color && meta.getAttribute('content') !== color) {
+            meta.setAttribute('content', color);
+          }
+        };
+
+        apply();
+
+        if (!window.__folioThemeBound) {
+          window.__folioThemeBound = true;
+          window.__folioSetThemeMode = (mode) => {
+            const valid = isMode(mode) ? mode : 'system';
+            try {
+              localStorage.setItem(KEY, valid);
+            } catch {
+              // Ignore storage access errors in restricted contexts
+            }
+            apply(valid);
+          };
+
+          mq.addEventListener('change', () => {
+            if (readMode() === 'system') apply('system');
+          });
+
+          window.addEventListener('storage', (ev) => {
+            if (ev.key === KEY || ev.key === null) apply();
+          });
+
+          window.addEventListener('pageshow', (ev) => {
+            if (ev.persisted) apply();
+          });
+        }
+      })();
+    </script>
+  </head>
+  <body
+    class="flex min-h-dvh flex-col"
+    data-section-labels={sectionLabelsJson}
+    data-pagefind-ignore={indexable ? undefined : ''}
+  >
+    {
+      glow && (
+        <div
+          class="page-glow"
+          style={resolvedGlowColor ? `--page-glow-color: ${resolvedGlowColor}` : undefined}
+          aria-hidden="true"
+        />
+      )
+    }
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-base-100 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-base-content focus:shadow-lg focus:ring-2 focus:ring-accent"
+    >
+      Skip to main content
+    </a>
+    <Header />
+    <main
+      id="main-content"
+      tabindex="-1"
+      class="site-container flex-1 pt-24"
+    >
+      <slot />
+    </main>
+    <Footer />
+    <Lightbox />
+    <SearchModal scope={searchScope} />
+    <Toast />
+    <script>
+      import { initShell } from '../utils/shell';
+
+      initShell();
+    </script>
+  </body>
+</html>

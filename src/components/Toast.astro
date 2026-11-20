@@ -1,0 +1,37 @@
+---
+import { Icon } from 'astro-icon/components';
+---
+
+<div
+  id="toast-region"
+  role="region"
+  aria-label="Notifications"
+  popover="manual"
+  data-pagefind-ignore
+  class="pointer-events-none fixed inset-x-0 top-auto bottom-8 z-50 m-0 mx-auto hidden w-fit max-w-[calc(100vw-2rem)] flex-col items-center gap-2 overflow-visible border-0 bg-transparent p-0 [&:popover-open]:flex"
+>
+</div>
+<div id="toast-live" aria-live="polite" class="sr-only"></div>
+<template id="toast-template">
+  <div
+    class="flex items-center gap-2 rounded-lg border border-base-content/10 bg-base-200 px-4 py-2 text-base-content shadow-lg"
+  >
+    <Icon name="lucide:info" class="size-5.5 shrink-0" aria-hidden="true" />
+    <span data-toast-message></span>
+  </div>
+</template>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    #toast-region > div {
+      animation: toast-enter 0.3s ease;
+    }
+
+    @keyframes toast-enter {
+      from {
+        transform: translateY(2rem);
+        opacity: 0;
+      }
+    }
+  }
+</style>
