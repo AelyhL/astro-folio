@@ -1,0 +1,47 @@
+---
+import EmptyState from '../../components/EmptyState.astro';
+import NavLink from '../../components/NavLink.astro';
+import TagPill from '../../components/TagPill.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../site.config';
+import { getPublishedPosts } from '../../utils/posts';
+import { collectTags } from '../../utils/tags';
+import { url } from '../../utils/url';
+
+const posts = await getPublishedPosts();
+
+const allTags = collectTags(posts);
+---
+
+<BaseLayout
+  title="Tags"
+  description={`Browse all topics and tags on ${siteConfig.title}.`}
+  searchScope="blog"
+>
+  <div>
+    <NavLink href={url('/blog/')} title="Blog" />
+  </div>
+
+  <header class="mt-6 lg:mt-8">
+    <h1 class="page-title">Tags</h1>
+  </header>
+
+  {
+    allTags.length === 0 ? (
+      <EmptyState class="min-h-[40dvh]">No tags yet.</EmptyState>
+    ) : (
+      <ul class="mt-6 flex flex-wrap gap-4 [flex-wrap:balance]">
+        {allTags.map((tag) => (
+          <li>
+            <TagPill
+              name={tag.name}
+              slug={tag.slug}
+              count={tag.count}
+              size={tag.count > 2 ? 'lg' : tag.count > 1 ? 'md' : 'base'}
+            />
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</BaseLayout>

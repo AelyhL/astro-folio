@@ -1,0 +1,64 @@
+---
+import EmptyState from '../components/EmptyState.astro';
+import NavLink from '../components/NavLink.astro';
+import PostRow from '../components/PostRow.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../site.config';
+import { getEffectiveDate, getYear } from '../utils/date';
+import { getPublishedPosts } from '../utils/posts';
+import { url } from '../utils/url';
+
+const posts = await getPublishedPosts();
+
+const yearGroups = Array.from(
+  Map.groupBy(posts, (post) => getYear(getEffectiveDate(post))).entries(),
+).sort(([yearA], [yearB]) => yearB - yearA);
+---
+
+<BaseLayout
+  title="Archives"
+  description={`Complete chronological archive of posts on ${siteConfig.title}.`}
+  searchScope="blog"
+>
+  <div>
+    <NavLink href={url('/blog/')} title="Blog" />
+  </div>
+
+  <header class="mt-6 lg:mt-8">
+    <h1 class="page-title">Archives</h1>
+  </header>
+
+  {
+    posts.length === 0 ? (
+      <EmptyState class="min-h-[40dvh]">No posts yet.</EmptyState>
+    ) : (
+      <div class="mt-16 space-y-20 sm:mt-20 sm:space-y-24">
+        {yearGroups.map(([year, yearPosts], index) => (
+          <section
+            aria-labelledby={`year-${year}`}
+            class:list={[
+              'relative',
+              index >= 3 && '[content-visibility:auto] [contain-intrinsic-size:auto_320px]',
+            ]}
+          >
+            <h2
+              id={`year-${year}`}
+              class="pointer-events-none absolute start-0 -top-10 z-0 text-7xl font-bold text-transparent opacity-12 select-none sm:-start-4 sm:-top-16 sm:text-9xl lg:-start-6 dark:opacity-25"
+              style="-webkit-text-stroke-width: 2px; -webkit-text-stroke-color: var(--color-base-content);"
+            >
+              <span class="font-mono">{year}</span>
+            </h2>
+
+            <p class="relative z-1 px-4 text-sm text-subtext-1 tabular-nums sm:px-5">
+              {yearPosts.length} {yearPosts.length === 1 ? 'post' : 'posts'}
+            </p>
+
+            <ul class="relative z-1 mt-1 flex flex-col gap-2 text-start">
+              {yearPosts.map((post) => <PostRow post={post} />)}
+            </ul>
+          </section>
+        ))}
+      </div>
+    )
+  }
+</BaseLayout>

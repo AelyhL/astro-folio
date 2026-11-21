@@ -1,0 +1,94 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { GetStaticPathsOptions, Page } from 'astro';
+import NavLink from '../../../components/NavLink.astro';
+import Pagination from '../../../components/Pagination.astro';
+import PostCard from '../../../components/PostCard.astro';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../../site.config';
+import { getPublishedPosts, normalizePageSize } from '../../../utils/posts';
+import { collectTags, resolvePostTags, type TagInfo } from '../../../utils/tags';
+import { url } from '../../../utils/url';
+
+export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
+  const posts = await getPublishedPosts();
+  const allTags = collectTags(posts);
+
+  // Bucket posts by canonical tag slug in a single pass instead of scanning
+  // all posts for every tag.
+  const postsByTagSlug = new Map<string, CollectionEntry<'blog'>[]>();
+  for (const post of posts) {
+    for (const { slug } of resolvePostTags(post.data.tags, allTags)) {
+      let bucket = postsByTagSlug.get(slug);
+      if (!bucket) {
+        bucket = [];
+        postsByTagSlug.set(slug, bucket);
+      }
+      bucket.push(post);
+    }
+  }
+
+  return allTags.flatMap((tagInfo) => {
+    const tagPosts = postsByTagSlug.get(tagInfo.slug) ?? [];
+
+    return paginate(tagPosts, {
+      params: { tag: tagInfo.slug },
+      props: {
+        tagInfo,
+        allTags,
+      },
+      pageSize: normalizePageSize(siteConfig.blogPageSize),
+    });
+  });
+}
+
+interface Props {
+  page: Page<CollectionEntry<'blog'>>;
+  tagInfo: TagInfo;
+  allTags: TagInfo[];
+}
+
+const { page, tagInfo, allTags } = Astro.props;
+const pageTitle =
+  page.currentPage > 1 ? `#${tagInfo.name} - Page ${page.currentPage}` : `#${tagInfo.name}`;
+const pageDescription =
+  page.currentPage > 1
+    ? `Posts tagged #${tagInfo.name} on ${siteConfig.title} (Page ${page.currentPage}).`
+    : `Posts tagged #${tagInfo.name} on ${siteConfig.title}.`;
+---
+
+<BaseLayout title={pageTitle} description={pageDescription} searchScope="blog">
+  <div>
+    <NavLink href={url('/tags/')} title="Tags" />
+  </div>
+
+  <header class="mt-6 lg:mt-8">
+    <h1 class="page-title">
+      Tags: <span class="text-xl sm:text-2xl"><span class="text-accent">#</span>{tagInfo.name}</span>
+      {
+        page.currentPage > 1 && (
+          <span class="ml-2 text-base font-normal text-subtext-1">
+            Page {page.currentPage}
+          </span>
+        )
+      }
+    </h1>
+  </header>
+
+  <section aria-label={`Posts tagged ${tagInfo.name}`} class="mt-6">
+    <div class="flex flex-col gap-y-4">
+      {page.data.map((post, index) => (
+        <PostCard
+          post={post}
+          allTags={allTags}
+          eager={index === 0}
+          class={
+            index >= 3 ? '[content-visibility:auto] [contain-intrinsic-size:auto_180px]' : undefined
+          }
+        />
+      ))}
+    </div>
+
+    <Pagination prevUrl={page.url.prev} nextUrl={page.url.next} />
+  </section>
+</BaseLayout>
