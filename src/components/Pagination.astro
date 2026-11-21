@@ -1,0 +1,34 @@
+---
+import HoverArrow from './HoverArrow.astro';
+
+export interface Props {
+  prevUrl?: string;
+  nextUrl?: string;
+  prevLabel?: string;
+  nextLabel?: string;
+}
+
+const { prevUrl, nextUrl, prevLabel = 'Previous', nextLabel = 'Next' } = Astro.props;
+
+const linkClass =
+  'group inline-flex items-center gap-x-1.5 py-2 font-medium text-base-content transition-colors hover:text-accent';
+---
+
+{
+  (prevUrl || nextUrl) && (
+    <nav aria-label="Pagination" class="mt-4 flex items-center gap-x-4 sm:mt-6">
+      {prevUrl && (
+        <a href={prevUrl} data-astro-prefetch class={`me-auto ${linkClass}`}>
+          <HoverArrow class="shrink-0 rotate-180 stroke-current" />
+          <span>{prevLabel}</span>
+        </a>
+      )}
+      {nextUrl && (
+        <a href={nextUrl} data-astro-prefetch class={`ms-auto ${linkClass}`}>
+          <span>{nextLabel}</span>
+          <HoverArrow class="shrink-0 stroke-current" />
+        </a>
+      )}
+    </nav>
+  )
+}

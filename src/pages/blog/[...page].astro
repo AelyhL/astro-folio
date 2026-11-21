@@ -1,0 +1,113 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { GetStaticPathsOptions, Page } from 'astro';
+import { Icon } from 'astro-icon/components';
+import EmptyState from '../../components/EmptyState.astro';
+import NavLink from '../../components/NavLink.astro';
+import Pagination from '../../components/Pagination.astro';
+import PostCard from '../../components/PostCard.astro';
+import TagPill from '../../components/TagPill.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../site.config';
+import { getPublishedPosts, normalizePageSize } from '../../utils/posts';
+import { collectTags, type TagInfo } from '../../utils/tags';
+import { url } from '../../utils/url';
+
+export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
+  const posts = await getPublishedPosts();
+
+  // paginate() yields a single first page even for an empty collection.
+  return paginate(posts, {
+    pageSize: normalizePageSize(siteConfig.blogPageSize),
+    props: {
+      allTags: collectTags(posts),
+      totalPosts: posts.length,
+    },
+  });
+}
+
+interface Props {
+  page: Page<CollectionEntry<'blog'>>;
+  allTags: TagInfo[];
+  totalPosts: number;
+}
+
+const { page, allTags, totalPosts } = Astro.props;
+const sidebarTagLimit = Math.max(0, Math.floor(siteConfig.sidebarTagLimit));
+const topTags = sidebarTagLimit > 0 ? allTags.slice(0, sidebarTagLimit) : [];
+const pageTitle = page.currentPage > 1 ? `Blog - Page ${page.currentPage}` : 'Blog';
+const pageDescription =
+  page.currentPage > 1
+    ? `Blog posts on ${siteConfig.title} (Page ${page.currentPage}).`
+    : `Articles and technical notes on ${siteConfig.title}.`;
+---
+
+<BaseLayout title={pageTitle} description={pageDescription} searchScope="blog">
+  {
+    page.data.length === 0 ? (
+      <section aria-label="Blog posts">
+        <h1 class="sr-only">{pageTitle}</h1>
+        <EmptyState>No posts yet.</EmptyState>
+      </section>
+    ) : (
+      <div class="grid grid-cols-1 gap-y-12 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start lg:gap-x-10">
+        <section aria-label="Blog posts" class="min-w-0">
+          <h1 class="sr-only">{pageTitle}</h1>
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm text-subtext-1 sm:mb-5">
+            <span>
+              Page {page.currentPage} - Showing {page.data.length} of {totalPosts}{' '}
+              {totalPosts === 1 ? 'post' : 'posts'}
+            </span>
+            <NavLink href={url('/archives/')} title="View all posts by years" direction="ahead" />
+          </div>
+
+          <div class="flex flex-col gap-y-4">
+            {page.data.map((post, index) => (
+              <PostCard
+                post={post}
+                allTags={allTags}
+                eager={index === 0}
+                class={
+                  index >= 3 ? '[content-visibility:auto] [contain-intrinsic-size:auto_180px]' : undefined
+                }
+              />
+            ))}
+          </div>
+
+          <Pagination
+            prevUrl={page.url.prev}
+            nextUrl={page.url.next}
+            prevLabel="Previous Posts"
+            nextLabel="Next Posts"
+          />
+        </section>
+
+        {
+          topTags.length > 0 && (
+            <aside aria-label="Popular tags">
+              <h2 class="mb-4 flex items-center gap-x-2 text-lg font-medium">
+                <Icon name="lucide:tags" class="size-4" aria-hidden="true" />
+                Tags
+              </h2>
+              <ul class="flex flex-wrap gap-2 [flex-wrap:balance]">
+                {topTags.map((tag) => (
+                  <li>
+                    <TagPill name={tag.name} slug={tag.slug} />
+                  </li>
+                ))}
+              </ul>
+              <div class="mt-4 flex justify-end">
+                <NavLink
+                  href={url('/tags/')}
+                  title="View all"
+                  direction="ahead"
+                  aria-label="View all tags"
+                />
+              </div>
+            </aside>
+          )
+        }
+      </div>
+    )
+  }
+</BaseLayout>

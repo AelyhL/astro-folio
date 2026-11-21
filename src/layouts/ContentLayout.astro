@@ -1,0 +1,35 @@
+---
+import type { MarkdownHeading } from 'astro';
+import NavLink from '../components/NavLink.astro';
+import TableOfContents from '../components/TableOfContents.astro';
+
+export interface Props {
+  backHref?: string;
+  backLabel?: string;
+  headings?: MarkdownHeading[];
+}
+
+const { backHref, backLabel, headings = [] } = Astro.props;
+---
+
+{
+  backHref && (
+    <div data-pagefind-ignore>
+      <NavLink href={backHref} title={backLabel ?? 'Back'} data-back-link />
+    </div>
+  )
+}
+
+<div class="mt-6 grid grid-cols-1 gap-10 lg:mt-8 md:grid-cols-[minmax(0,1fr)_12rem] lg:grid-cols-[minmax(0,1fr)_15rem] md:items-start">
+  <div class="w-full min-w-0">
+    <slot />
+  </div>
+
+  {
+    headings.length > 0 ? (
+      <TableOfContents headings={headings} />
+    ) : (
+      <div class="hidden md:block" aria-hidden="true" />
+    )
+  }
+</div>

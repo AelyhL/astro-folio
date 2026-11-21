@@ -1,0 +1,70 @@
+---
+title: "Astro v7 与 Folio 架构笔记"
+description: "记录个人静态博客的架构取舍：零客户端水合、Sätteri 渲染管线、Catppuccin 主题与构建期优化。"
+publishDate: 2026-11-21
+tags:
+  - Astro
+  - 前端架构
+  - Tailwind
+cover: ../../assets/cover-demo.png
+outdatedNotice: true
+---
+
+Folio 是一套面向个人写作与数字花园的纯静态主题方案。本文集中测试长文排版、多级目录（TOC）、封面图、代码块标题、表格、引用块、行内公式以及正文图片灯箱。
+
+## 核心设计原则
+
+静态博客最理想的运行状态，是把所有解析、排版与索引开销尽量留在构建期完成。哪怕部署在 \$5 级别的轻量节点或纯静态托管上，访客依然能获得即时响应。在性能直觉上，运行时脚本越接近 $E = mc^2$ 里的“零多余质量”，页面切换就越轻快。
+
+> 好的个人博客工具应该足够透明：看得懂每一层配置，改得动每一处样式，十年后依然能直接阅读原始 Markdown。
+
+### 配置文件示例
+
+下面展示带有 `title` 元信息的 `astro.config.ts` 片段，HAST 插件会提取标题并渲染在代码块顶部：
+
+```ts title="astro.config.ts"
+import { satteri } from '@astrojs/markdown-satteri';
+import { defineConfig } from 'astro/config';
+import { satteriKatex } from 'satteri-katex';
+
+export default defineConfig({
+  output: 'static',
+  trailingSlash: 'never',
+  markdown: {
+    processor: satteri({
+      features: { math: true, rawHtml: true },
+      mdastPlugins: [satteriKatex()],
+    }),
+  },
+});
+```
+
+### 无标题代码块
+
+未指定 `title` 时，代码块右上角展示语言标识，悬停或聚焦时可一键复制：
+
+```ts
+export interface EntryMeta {
+  title: string;
+  publishDate: Date;
+  updatedDate?: Date;
+}
+
+export function resolveEntryDate(meta: EntryMeta): Date {
+  return meta.updatedDate ?? meta.publishDate;
+}
+```
+
+## 关键能力对照
+
+| 模块 | 实现方案 | 运行时机 |
+| --- | --- | --- |
+| 语法高亮 | Shiki 双主题 | 构建期 |
+| 图表渲染 | Mermaid 懒加载 | 客户端按需 |
+| 全文检索 | Pagefind 静态索引 | 构建后索引 |
+
+## 正文插图与外链
+
+点击下方插图可唤起灯箱预览；更多构建细节可参考 [Astro 官方文档](https://astro.build)。
+
+![Folio 架构封面示意图](../../assets/cover-demo.png)

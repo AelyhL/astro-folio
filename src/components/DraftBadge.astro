@@ -1,0 +1,17 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'span'> {
+  draft?: boolean;
+}
+
+const { draft = false, class: className, ...rest } = Astro.props;
+---
+
+{
+  import.meta.env.DEV && draft && (
+    <span class:list={['badge badge-warning', className]} {...rest}>
+      Draft
+    </span>
+  )
+}

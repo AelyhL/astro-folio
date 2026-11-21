@@ -1,0 +1,249 @@
+---
+import { Icon } from 'astro-icon/components';
+import QRCode from 'qrcode';
+import { siteConfig } from '../site.config';
+import { formatDate, hasCrossDayUpdate } from '../utils/date';
+import { SHARE_TARGETS } from '../utils/share';
+import { externalLinkAttrs } from '../utils/url';
+
+export interface Props {
+  title: string;
+  permalink: string;
+  publishDate: Date;
+  updatedDate?: Date;
+}
+
+const { title, permalink, publishDate, updatedDate } = Astro.props;
+const showUpdated = hasCrossDayUpdate(publishDate, updatedDate);
+const publishedText = formatDate(publishDate);
+const updatedText = showUpdated && updatedDate ? formatDate(updatedDate) : '';
+
+const shareCtx = { title, url: permalink, author: siteConfig.author };
+const qrSvg = await QRCode.toString(permalink, {
+  type: 'svg',
+  margin: 0,
+  errorCorrectionLevel: 'M',
+  color: { dark: '#000000', light: '#ffffff' },
+});
+
+const actionButtonClass =
+  'inline-flex cursor-pointer items-center justify-center rounded-full bg-surface-hover p-1 text-base-content/85 transition-colors hover:text-accent sm:p-1.5';
+---
+
+<section
+  aria-label="License declaration"
+  data-license-card
+  class="relative mt-10 flex flex-col gap-y-2 rounded-xl border border-base-content/10 px-3 py-2 sm:px-4 sm:py-3"
+  data-pagefind-ignore
+>
+  <Icon
+    name="lucide:copyright"
+    class="pointer-events-none absolute end-4 top-4 size-20 text-base-content/10"
+    aria-hidden="true"
+  />
+
+  <div class="relative z-1 flex flex-col">
+    <p class="font-semibold text-base-content">{title}</p>
+    <span class="line-clamp-1 text-sm text-subtext-1">{permalink}</span>
+  </div>
+
+  <dl class="relative z-1 flex flex-row flex-wrap gap-x-5 gap-y-1 sm:gap-x-8">
+    <div class="flex gap-x-2 max-sm:items-baseline sm:flex-col sm:gap-y-0.5">
+      <dt class="text-xs text-subtext-1">Author</dt>
+      <dd class="text-sm font-medium text-base-content">{siteConfig.author}</dd>
+    </div>
+    <div class="flex gap-x-2 max-sm:items-baseline sm:min-w-16 sm:flex-col sm:gap-y-0.5">
+      <dt class="text-xs text-subtext-1">Published at</dt>
+      <dd class="text-sm font-medium text-base-content tabular-nums">{publishedText}</dd>
+    </div>
+    {
+      showUpdated && (
+        <div class="flex gap-x-2 max-sm:items-baseline sm:flex-col sm:gap-y-0.5">
+          <dt class="text-xs text-subtext-1">Updated at</dt>
+          <dd class="text-sm font-medium text-base-content tabular-nums">{updatedText}</dd>
+        </div>
+      )
+    }
+    <div class="flex gap-x-2 max-sm:items-baseline sm:flex-col sm:gap-y-0.5">
+      <dt class="text-xs text-subtext-1">Copyright</dt>
+      <dd class="text-sm font-medium text-base-content">
+        <a
+          href={siteConfig.license.url}
+          {...externalLinkAttrs(siteConfig.license.url)}
+          class="transition-colors hover:text-accent"
+        >
+          {siteConfig.license.name}
+        </a>
+      </dd>
+    </div>
+  </dl>
+
+  <div class="relative z-1">
+    <div class="flex flex-row gap-3">
+      <button
+        type="button"
+        data-license-copy
+        data-copy-url={permalink}
+        aria-label="Copy link"
+        title="Copy link"
+        class={`${actionButtonClass} data-[copied=true]:text-success`}
+      >
+        <Icon name="lucide:link" data-copy-icon="idle" class="size-5" aria-hidden="true" />
+        <Icon
+          name="lucide:check"
+          data-copy-icon="done"
+          class="hidden size-5"
+          aria-hidden="true"
+        />
+      </button>
+      <button
+        type="button"
+        data-qrcode-toggle
+        aria-label="Get QR code"
+        title="Get QR code"
+        aria-expanded="false"
+        class={actionButtonClass}
+      >
+        <Icon name="lucide:qr-code" class="size-5" aria-hidden="true" />
+      </button>
+      <div data-license-share class="flex flex-row gap-3">
+        {
+          siteConfig.share.map((key) => {
+            const target = SHARE_TARGETS[key];
+            if (!target) return null;
+            const shareUrl = 'url' in target ? target.url(shareCtx) : undefined;
+            return shareUrl ? (
+              <a
+                href={shareUrl}
+                {...externalLinkAttrs(shareUrl)}
+                aria-label={`Share to ${target.name}`}
+                title={target.name}
+                class={actionButtonClass}
+              >
+                <Icon name={target.icon} class="size-5" aria-hidden="true" />
+              </a>
+            ) : (
+              <button
+                type="button"
+                data-qrcode-toggle
+                aria-label={`Share to ${target.name}`}
+                title={target.name}
+                aria-expanded="false"
+                class={actionButtonClass}
+              >
+                <Icon name={target.icon} class="size-5" aria-hidden="true" />
+              </button>
+            );
+          })
+        }
+      </div>
+    </div>
+  </div>
+  <div
+    data-qrcode-popup
+    data-expanded="false"
+    aria-hidden="true"
+    class="absolute -inset-y-px start-[92px] z-10 max-w-0 overflow-hidden rounded-xl border border-base-content/10 bg-surface-hover opacity-0 transition-[max-width,opacity] duration-300 ease-in-out motion-reduce:transition-none data-[expanded=true]:max-w-52 data-[expanded=true]:opacity-100 sm:start-[104px]"
+  >
+    <div
+      role="img"
+      aria-label={`QR code for ${title}`}
+      class="h-full w-fit p-1.5 [&_svg]:block [&_svg]:aspect-square [&_svg]:h-full [&_svg]:w-auto"
+      set:html={qrSvg}
+    />
+  </div>
+</section>
+
+<script>
+  import { copyWithFeedback } from '../utils/clipboard';
+  import { onPageLoad } from '../utils/lifecycle';
+
+  function initLicenseCard(signal: AbortSignal) {
+    for (const card of document.querySelectorAll<HTMLElement>('[data-license-card]')) {
+      const copyButtons = card.querySelectorAll<HTMLButtonElement>('[data-license-copy]');
+      for (const button of copyButtons) {
+        button.addEventListener(
+          'click',
+          async () => {
+            const targetUrl = button.dataset.copyUrl;
+            if (!targetUrl) return;
+            await copyWithFeedback(targetUrl, button, 'Failed to copy link');
+          },
+          { signal },
+        );
+      }
+
+      const shareGroup = card.querySelector<HTMLElement>('[data-license-share]');
+      const qrPopup = card.querySelector<HTMLElement>('[data-qrcode-popup]');
+      const qrToggles = Array.from(card.querySelectorAll<HTMLButtonElement>('[data-qrcode-toggle]'));
+      if (!qrPopup || qrToggles.length === 0) continue;
+
+      let expanded = qrPopup.dataset.expanded === 'true';
+      let lastTrigger: HTMLButtonElement | null = null;
+
+      const setExpanded = (next: boolean) => {
+        if (next === expanded) return;
+        expanded = next;
+        qrPopup.dataset.expanded = next ? 'true' : 'false';
+        qrPopup.setAttribute('aria-hidden', next ? 'false' : 'true');
+        if (shareGroup) {
+          shareGroup.inert = next;
+        }
+        if (next && lastTrigger && shareGroup?.contains(lastTrigger)) {
+          qrToggles[0]?.focus({ preventScroll: true });
+        }
+        // Keep every toggle's expanded state in sync (dedicated QR button
+        // plus share entries like WeChat that reuse the popup).
+        for (const t of qrToggles) {
+          t.setAttribute('aria-expanded', next ? 'true' : 'false');
+        }
+      };
+
+      for (const toggle of qrToggles) {
+        toggle.addEventListener(
+          'click',
+          (event) => {
+            event.stopPropagation();
+            lastTrigger = toggle;
+            setExpanded(!expanded);
+          },
+          { signal },
+        );
+      }
+
+      document.addEventListener(
+        'click',
+        (event) => {
+          if (!expanded) return;
+          const target = event.target;
+          if (target instanceof Node && !qrPopup.contains(target)) {
+            setExpanded(false);
+          }
+        },
+        { signal },
+      );
+
+      document.addEventListener(
+        'keydown',
+        (event) => {
+          if (document.querySelector('dialog:modal')) return;
+          if (event.key === 'Escape' && expanded) {
+            setExpanded(false);
+            lastTrigger?.focus();
+          }
+        },
+        { signal },
+      );
+
+      signal.addEventListener(
+        'abort',
+        () => {
+          if (expanded) setExpanded(false);
+        },
+        { once: true },
+      );
+    }
+  }
+
+  onPageLoad(initLicenseCard);
+</script>

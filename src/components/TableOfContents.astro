@@ -1,0 +1,396 @@
+---
+import type { MarkdownHeading } from 'astro';
+import { Icon } from 'astro-icon/components';
+
+export interface Props {
+  headings: MarkdownHeading[];
+}
+
+const { headings } = Astro.props;
+---
+
+<div
+  id="toc-shade"
+  data-open="false"
+  aria-hidden="true"
+  data-pagefind-ignore
+  class="fixed inset-0 z-50 hidden bg-black/55 max-md:touch-none max-md:data-[open=true]:block"
+/>
+
+<aside
+  id="toc-sidebar"
+  tabindex="-1"
+  data-open="false"
+  aria-label="Table of contents"
+  data-pagefind-ignore
+  class="overflow-y-auto md:sticky md:top-24 md:max-h-[calc(100dvh-8rem)] max-md:fixed max-md:inset-y-0 max-md:right-0 max-md:z-50 max-md:hidden max-md:min-w-[55vw] max-md:max-w-[75vw] max-md:overscroll-contain max-md:rounded-l-xl max-md:border max-md:border-base-content/10 max-md:bg-base-200 max-md:px-4 max-md:py-6 max-md:data-[open=true]:block sm:max-md:min-w-[40vw]"
+>
+  <div class="flex items-center justify-between gap-2">
+    <h2 class="text-base leading-6 font-medium text-base-content">TABLE OF CONTENTS</h2>
+    <button
+      type="button"
+      id="toc-close"
+      aria-label="Close table of contents"
+      class="icon-btn -me-1.5 text-subtext-1 hover:text-base-content md:hidden"
+    >
+      <Icon name="lucide:x" class="size-4" aria-hidden="true" />
+    </button>
+  </div>
+  <ul class="mt-4">
+    {headings.map((heading) => (
+      <li class="relative">
+        <span
+          data-toc-bar
+          data-state="idle"
+          aria-hidden="true"
+          style="transform: scaleY(0)"
+          class="absolute top-[5%] left-0 h-[90%] w-0.5 origin-top rounded-full transition-colors duration-300 data-[state=active]:bg-accent data-[state=read]:bg-base-content/15"
+        />
+        <a
+          href={`#${heading.slug}`}
+          data-toc-link={heading.slug}
+          data-active="false"
+          data-first="false"
+          data-last="false"
+          class:list={[
+            'ms-2 line-clamp-2 px-3 py-1 text-base leading-6 text-base-content/75 transition-[color,background-color,border-radius] motion-reduce:transition-none hover:text-base-content data-[active=true]:bg-surface-hover data-[active=true]:font-medium data-[active=true]:text-accent data-[first=true]:rounded-t-2xl data-[last=true]:rounded-b-2xl',
+            heading.depth > 2 && 'ps-7',
+          ]}
+        >
+          {heading.text}
+        </a>
+      </li>
+    ))}
+  </ul>
+</aside>
+
+<button
+  type="button"
+  id="toc-toggle"
+  aria-label="Toggle table of contents"
+  aria-expanded="false"
+  aria-controls="toc-sidebar"
+  data-raised="false"
+  data-pagefind-ignore
+  class="fixed right-4 bottom-8 z-40 inline-flex size-10 cursor-pointer items-center justify-center rounded-full border-2 border-transparent bg-base-200 text-base-content/80 transition-[transform,background-color,color] duration-300 hover:bg-surface-hover motion-reduce:transition-none data-[raised=true]:-translate-y-14 sm:right-8 sm:size-12 sm:data-[raised=true]:-translate-y-16 md:hidden"
+>
+  <Icon name="lucide:list" class="size-4 sm:size-5" aria-hidden="true" />
+</button>
+
+<style>
+  @media (width < 48rem) and (prefers-reduced-motion: no-preference) {
+    #toc-sidebar[data-open='true'] {
+      animation: toc-slide-in 300ms ease;
+    }
+
+    #toc-shade[data-open='true'] {
+      animation: toc-fade-in 300ms ease;
+    }
+  }
+
+  @keyframes toc-slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(50%);
+    }
+  }
+
+  @keyframes toc-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+</style>
+
+<script>
+  import { bindScrollLayout, onPageLoad } from '../utils/lifecycle';
+
+  const CONTENT_BOTTOM_PADDING = 127;
+
+  interface TocItem {
+    link: HTMLAnchorElement;
+    bar: HTMLElement | null;
+    heading: HTMLElement;
+    topDoc: number;
+    height: number;
+    inView: boolean;
+    progress: number;
+    lastActive?: string;
+    lastFirst?: string;
+    lastLast?: string;
+    lastCurrent?: boolean;
+    lastBarState?: string;
+    lastBarScale?: number;
+  }
+
+  function setBackgroundInert(sidebar: HTMLElement, shade: HTMLElement | null) {
+    const restored: Array<{ el: HTMLElement; prev: boolean }> = [];
+
+    let current: HTMLElement | null = sidebar;
+    while (current && current !== document.body) {
+      const parent: HTMLElement | null = current.parentElement;
+      if (!parent) break;
+      for (const sibling of parent.children) {
+        if (
+          !(sibling instanceof HTMLElement) ||
+          sibling === current ||
+          sibling === shade ||
+          sibling.tagName === 'DIALOG'
+        ) {
+          continue;
+        }
+        restored.push({ el: sibling, prev: sibling.inert });
+        sibling.inert = true;
+      }
+      current = parent;
+    }
+    return restored;
+  }
+
+  function initToc(signal: AbortSignal) {
+    const sidebar = document.getElementById('toc-sidebar');
+    if (!sidebar) return;
+
+    const toggle = document.getElementById('toc-toggle');
+    const closeBtn = document.getElementById('toc-close');
+    const shade = document.getElementById('toc-shade');
+    const wideMql = window.matchMedia('(width >= 48rem)');
+    let inertSnapshot: Array<{ el: HTMLElement; prev: boolean }> = [];
+
+    const restoreInert = () => {
+      for (const { el, prev } of inertSnapshot) {
+        if (el.isConnected) el.inert = prev;
+      }
+      inertSnapshot = [];
+    };
+
+    const setOpen = (open: boolean, returnFocus = false) => {
+      const isOpen = open && !wideMql.matches;
+      sidebar.dataset.open = isOpen ? 'true' : 'false';
+      shade?.setAttribute('data-open', isOpen ? 'true' : 'false');
+      toggle?.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      toggle?.setAttribute(
+        'aria-label',
+        isOpen ? 'Close table of contents' : 'Toggle table of contents',
+      );
+
+      if (isOpen) {
+        sidebar.setAttribute('role', 'dialog');
+        sidebar.setAttribute('aria-modal', 'true');
+        restoreInert();
+        inertSnapshot = setBackgroundInert(sidebar, shade);
+        const focusTarget =
+          sidebar.querySelector<HTMLElement>('[data-toc-link][data-active="true"]') ??
+          closeBtn ??
+          sidebar.querySelector<HTMLElement>('[data-toc-link]') ??
+          sidebar;
+        focusTarget.focus({ preventScroll: true });
+      } else {
+        sidebar.removeAttribute('role');
+        sidebar.removeAttribute('aria-modal');
+        restoreInert();
+        if (returnFocus) {
+          toggle?.focus({ preventScroll: true });
+        }
+      }
+    };
+
+    toggle?.addEventListener(
+      'click',
+      () => setOpen(sidebar.dataset.open !== 'true'),
+      { signal },
+    );
+    closeBtn?.addEventListener('click', () => setOpen(false, true), { signal });
+    shade?.addEventListener('click', () => setOpen(false, true), { signal });
+
+    sidebar.addEventListener(
+      'click',
+      (event) => {
+        const target = event.target;
+        if (
+          sidebar.dataset.open === 'true' &&
+          target instanceof Element &&
+          target.closest('[data-toc-link]')
+        ) {
+          setOpen(false);
+        }
+      },
+      { signal },
+    );
+
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (document.querySelector('dialog:modal')) return;
+        if (sidebar.dataset.open !== 'true') return;
+
+        if (event.key === 'Escape') {
+          setOpen(false, true);
+          return;
+        }
+
+        if (event.key === 'Tab') {
+          const focusables = Array.from(
+            sidebar.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+            ),
+          ).filter((el) => el.offsetParent !== null);
+
+          if (focusables.length === 0) {
+            event.preventDefault();
+            sidebar.focus({ preventScroll: true });
+            return;
+          }
+
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          const active = document.activeElement;
+          if (event.shiftKey) {
+            if (active === first || !sidebar.contains(active)) {
+              event.preventDefault();
+              last.focus({ preventScroll: true });
+            }
+          } else if (active === last || !sidebar.contains(active)) {
+            event.preventDefault();
+            first.focus({ preventScroll: true });
+          }
+        }
+      },
+      { signal },
+    );
+
+    wideMql.addEventListener(
+      'change',
+      (event) => {
+        if (event.matches && sidebar.dataset.open === 'true') {
+          setOpen(false);
+        }
+      },
+      { signal },
+    );
+
+    signal.addEventListener(
+      'abort',
+      () => {
+        if (sidebar.dataset.open === 'true') {
+          setOpen(false);
+        } else {
+          restoreInert();
+        }
+      },
+      { once: true },
+    );
+
+    // Scrollspy setup (decoupled from mobile drawer above so drawer always works)
+    const items: TocItem[] = [];
+    for (const link of sidebar.querySelectorAll<HTMLAnchorElement>('[data-toc-link]')) {
+      const slug = link.dataset.tocLink;
+      const heading = slug ? document.getElementById(slug) : null;
+      if (!heading) continue;
+      items.push({
+        link,
+        bar: link.parentElement?.querySelector<HTMLElement>('[data-toc-bar]') ?? null,
+        heading,
+        topDoc: 0,
+        height: 0,
+        inView: false,
+        progress: 0,
+      });
+    }
+    if (items.length === 0) return;
+
+    const content = items[0].heading.closest('.prose');
+    if (!content) return;
+
+    let contentBottomDoc = 0;
+
+    // Cache document-relative geometry only on layout changes, keeping scroll frames read-free.
+    const measure = () => {
+      const scrollY = window.scrollY;
+      contentBottomDoc = content.getBoundingClientRect().bottom + scrollY;
+      for (const item of items) {
+        const rect = item.heading.getBoundingClientRect();
+        item.topDoc = rect.top + scrollY;
+        item.height = rect.height;
+      }
+    };
+
+    const update = () => {
+      const scrollY = window.scrollY;
+      const vh = window.innerHeight;
+      for (let i = 0; i < items.length; i += 1) {
+        const item = items[i];
+        const start = item.topDoc - scrollY;
+        const next = items[i + 1];
+        const end =
+          (next ? next.topDoc : contentBottomDoc + CONTENT_BOTTOM_PADDING) - scrollY - item.height;
+        item.inView = start < vh && end > 0;
+        item.progress = Math.min(1, Math.max(0, (vh - start) / Math.max(1, end - start)));
+      }
+
+      for (let i = 0; i < items.length; i += 1) {
+        const item = items[i];
+        const { inView, progress } = item;
+        const prevInView = items[i - 1]?.inView ?? false;
+        const nextInView = items[i + 1]?.inView ?? false;
+
+        const active = inView ? 'true' : 'false';
+        const first = inView && !prevInView ? 'true' : 'false';
+        const last = inView && !nextInView ? 'true' : 'false';
+        const isCurrent = first === 'true';
+
+        if (item.lastActive !== active) {
+          item.lastActive = active;
+          item.link.dataset.active = active;
+        }
+        if (item.lastFirst !== first) {
+          item.lastFirst = first;
+          item.link.dataset.first = first;
+        }
+        if (item.lastLast !== last) {
+          item.lastLast = last;
+          item.link.dataset.last = last;
+        }
+        if (item.lastCurrent !== isCurrent) {
+          item.lastCurrent = isCurrent;
+          if (isCurrent) {
+            item.link.setAttribute('aria-current', 'location');
+          } else {
+            item.link.removeAttribute('aria-current');
+          }
+        }
+
+        if (item.bar) {
+          const state = inView ? 'active' : progress === 1 ? 'read' : 'idle';
+          // scaleY is compositor-only — writing height would trigger layout every scroll frame.
+          const scale = Math.round(progress * 1000) / 1000;
+          if (item.lastBarState !== state) {
+            item.lastBarState = state;
+            item.bar.dataset.state = state;
+          }
+          if (item.lastBarScale !== scale) {
+            item.lastBarScale = scale;
+            item.bar.style.transform = `scaleY(${scale})`;
+          }
+        }
+      }
+    };
+
+    const scheduleRemeasure = bindScrollLayout({ measure, update, signal });
+
+    const tocObserver = new ResizeObserver(scheduleRemeasure);
+    tocObserver.observe(content);
+    document.fonts?.ready.then(() => {
+      if (!signal.aborted) scheduleRemeasure();
+    });
+    signal.addEventListener(
+      'abort',
+      () => {
+        tocObserver.disconnect();
+      },
+      { once: true },
+    );
+  }
+
+  onPageLoad(initToc);
+</script>

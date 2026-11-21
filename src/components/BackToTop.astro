@@ -1,0 +1,89 @@
+---
+import { Icon } from 'astro-icon/components';
+---
+
+<button
+  type="button"
+  id="back-to-top"
+  aria-label="Back to top"
+  title="Back to top"
+  aria-hidden="true"
+  inert
+  data-visible="false"
+  data-complete="false"
+  data-pagefind-ignore
+  class="group pointer-events-none fixed right-4 bottom-8 z-40 inline-flex size-10 translate-y-16 cursor-pointer items-center justify-center rounded-full border-2 border-transparent bg-base-200 text-base-content/80 opacity-0 transition-[transform,opacity,background-color] duration-300 hover:bg-surface-hover motion-reduce:transition-none data-[visible=true]:pointer-events-auto data-[visible=true]:translate-y-0 data-[visible=true]:opacity-100 sm:right-8 sm:size-12"
+>
+  <span
+    class="absolute inset-0 flex items-center justify-center transition-opacity duration-150 group-hover:opacity-0 group-data-[complete=true]:opacity-0"
+  >
+    <span data-progress-text>0</span>
+    <span class="text-xs">%</span>
+  </span>
+  <Icon
+    name="lucide:chevron-up"
+    class="size-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-data-[complete=true]:opacity-100 sm:size-5"
+    aria-hidden="true"
+  />
+</button>
+
+<script>
+  import { bindScrollLayout, onPageLoad, prefersReducedMotion } from '../utils/lifecycle';
+
+  const SHOW_THRESHOLD_PX = 300;
+
+  function initBackToTop(signal: AbortSignal) {
+    const button = document.getElementById('back-to-top') as HTMLButtonElement | null;
+    const progressEl = button?.querySelector<HTMLElement>('[data-progress-text]');
+    if (!button || !progressEl) return;
+
+    const tocToggle = document.getElementById('toc-toggle');
+    let maxScroll = 0;
+    let lastPercent = -1;
+    let lastVisible: boolean | null = null;
+    let lastComplete: boolean | null = null;
+
+    const measureMaxScroll = () => {
+      maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    };
+
+    const updateProgress = () => {
+      const scrollY = Math.max(0, window.scrollY);
+      const percent =
+        maxScroll > 0 ? Math.min(100, Math.max(0, Math.round((scrollY / maxScroll) * 100))) : 0;
+
+      const visible = scrollY > SHOW_THRESHOLD_PX;
+      const complete = percent >= 100;
+
+      if (visible !== lastVisible) {
+        lastVisible = visible;
+        const val = visible ? 'true' : 'false';
+        button.dataset.visible = val;
+        button.inert = !visible;
+        button.setAttribute('aria-hidden', visible ? 'false' : 'true');
+        tocToggle?.setAttribute('data-raised', val);
+      }
+      if (complete !== lastComplete) {
+        lastComplete = complete;
+        button.dataset.complete = complete ? 'true' : 'false';
+      }
+      if (percent !== lastPercent) {
+        lastPercent = percent;
+        progressEl.textContent = String(percent);
+      }
+    };
+
+    bindScrollLayout({ measure: measureMaxScroll, update: updateProgress, signal });
+
+    button.addEventListener(
+      'click',
+      () => {
+        const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
+        window.scrollTo({ top: 0, behavior });
+      },
+      { signal },
+    );
+  }
+
+  onPageLoad(initBackToTop);
+</script>

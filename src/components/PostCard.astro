@@ -1,0 +1,103 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import { Icon } from 'astro-icon/components';
+import { formatDate, getEffectiveDate } from '../utils/date';
+import { resolveCover } from '../utils/posts';
+import { resolvePostTags, type TagInfo } from '../utils/tags';
+import { url } from '../utils/url';
+import DraftBadge from './DraftBadge.astro';
+import HoverArrow from './HoverArrow.astro';
+import TagPill from './TagPill.astro';
+
+export interface Props {
+  post: CollectionEntry<'blog'>;
+  allTags?: TagInfo[];
+  eager?: boolean;
+  class?: string;
+}
+
+const { post, allTags, eager = false, class: className } = Astro.props;
+const effectiveDate = getEffectiveDate(post);
+const postHref = url(`/blog/${post.id}/`);
+const resolvedTags = resolvePostTags(post.data.tags, allTags);
+const cover = resolveCover(post.data.cover);
+---
+
+<article
+  class:list={[
+    'surface surface-hover group relative flex flex-col overflow-hidden px-4 py-3.5 sm:px-5 sm:py-5',
+    cover && 'max-md:pt-24',
+    className,
+  ]}
+>
+  {
+    cover && (
+      <Image
+        src={cover.src}
+        alt=""
+        widths={[320, 640]}
+        sizes="(max-width: 767px) 100vw, 480px"
+        loading={eager ? 'eager' : 'lazy'}
+        fetchpriority={eager ? 'high' : undefined}
+        decoding="async"
+        class="post-cover-image pointer-events-none absolute end-0 top-0 z-0 h-2/3 w-full rounded-2xl object-cover opacity-50 transition-opacity duration-300 motion-reduce:transition-none group-hover:opacity-70 md:h-full md:w-3/5"
+      />
+    )
+  }
+
+  <div class="z-1 flex min-w-0 flex-col gap-1">
+    <div class="flex flex-wrap items-center gap-2 font-mono text-xs text-subtext-1">
+      <span class="inline-flex items-center gap-1.5">
+        <Icon name="lucide:calendar" class="size-3.5 shrink-0" aria-hidden="true" />
+        <time datetime={effectiveDate.toISOString()}>
+          {formatDate(effectiveDate)}
+        </time>
+      </span>
+      <DraftBadge draft={post.data.draft} />
+    </div>
+
+    <h2 class="mt-0.5 flex items-start justify-between gap-3">
+      <a
+        href={postHref}
+        class="text-base font-medium text-base-content transition-colors group-hover:text-accent after:absolute after:inset-0 after:z-1"
+      >
+        {post.data.title}
+      </a>
+      <HoverArrow class="my-1 shrink-0 stroke-subtext-1 transition-colors group-hover:stroke-accent" />
+    </h2>
+
+    <p
+      class:list={[
+        'mt-0.5 line-clamp-2 text-sm leading-relaxed text-subtext-1 sm:line-clamp-3',
+        cover && 'md:me-28',
+      ]}
+    >
+      {post.data.description}
+    </p>
+
+    {
+      resolvedTags.length > 0 && (
+        <div class="relative z-10 mt-2 flex flex-wrap gap-1.5">
+          {resolvedTags.map((tag) => (
+            <TagPill name={tag.name} slug={tag.slug} />
+          ))}
+        </div>
+      )
+    }
+  </div>
+</article>
+
+<style>
+  .post-cover-image {
+    -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 1) 100%);
+    mask-image: linear-gradient(to right, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 1) 100%);
+  }
+
+  @media (max-width: 767px) {
+    .post-cover-image {
+      -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 1) 100%);
+      mask-image: linear-gradient(to top, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 1) 100%);
+    }
+  }
+</style>
