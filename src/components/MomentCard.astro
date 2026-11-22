@@ -1,0 +1,97 @@
+---
+import { Image } from 'astro:assets';
+import { type CollectionEntry, render } from 'astro:content';
+import { Icon } from 'astro-icon/components';
+import { buildMomentTitle, formatMomentDate, getMomentAnchorId } from '../utils/moments';
+
+export interface Props {
+  entry: CollectionEntry<'moments'>;
+  eager?: boolean;
+  class?: string;
+}
+
+const { entry, eager = false, class: className } = Astro.props;
+const { Content } = await render(entry);
+const anchorId = getMomentAnchorId(entry.id);
+const dateText = formatMomentDate(entry.data.publishDate, entry.filePath);
+const pagefindTitle = buildMomentTitle(dateText, entry.body);
+const images = entry.data.images ?? [];
+const imageCount = images.length;
+const hasBody = Boolean(entry.body?.trim());
+
+// 1 image: natural size; 2|4: two-column squares; 3|5+: three-column squares.
+const SQUARE_IMG_CLASS =
+  'aspect-square w-full rounded-xl border border-base-content/10 object-cover';
+
+const GRID_LAYOUTS = {
+  single: {
+    wrap: 'moment-images mt-3',
+    img: 'max-h-96 w-auto max-w-full rounded-xl border border-base-content/10 object-contain sm:max-w-md',
+    widths: [448, 896, 1600] as number[],
+    sizes: '(max-width: 640px) 100vw, 448px',
+  },
+  cols2: {
+    wrap: 'moment-images mt-3 grid max-w-md grid-cols-2 gap-2',
+    img: SQUARE_IMG_CLASS,
+    widths: [220, 440, 1600] as number[],
+    sizes: '(max-width: 640px) 50vw, 220px',
+  },
+  cols3: {
+    wrap: 'moment-images mt-3 grid max-w-xl grid-cols-3 gap-2',
+    img: SQUARE_IMG_CLASS,
+    widths: [192, 384, 1600] as number[],
+    sizes: '(max-width: 640px) 33vw, 192px',
+  },
+} as const;
+
+const gridLayout =
+  imageCount === 1
+    ? GRID_LAYOUTS.single
+    : imageCount === 2 || imageCount === 4
+      ? GRID_LAYOUTS.cols2
+      : imageCount > 0
+        ? GRID_LAYOUTS.cols3
+        : null;
+---
+
+<article
+  id={anchorId}
+  aria-label={pagefindTitle}
+  data-pagefind-title={pagefindTitle}
+  class:list={['moment-card surface scroll-mt-24 p-5 sm:p-6', className]}
+>
+  <div
+    class="flex items-center gap-1.5 font-mono text-xs text-subtext-1"
+    data-pagefind-ignore
+  >
+    <Icon name="lucide:calendar-clock" class="size-3.5 shrink-0" aria-hidden="true" />
+    <time datetime={entry.data.publishDate.toISOString()}>{dateText}</time>
+  </div>
+
+  {
+    hasBody && (
+      <div class="prose moment-prose mt-3">
+        <Content />
+      </div>
+    )
+  }
+
+  {
+    gridLayout && (
+      <div class={gridLayout.wrap}>
+        {images.map((img, idx) => (
+          <Image
+            src={img}
+            alt=""
+            widths={gridLayout.widths}
+            sizes={gridLayout.sizes}
+            loading={eager && idx === 0 ? 'eager' : 'lazy'}
+            fetchpriority={eager && idx === 0 ? 'high' : undefined}
+            decoding="async"
+            class={gridLayout.img}
+          />
+        ))}
+      </div>
+    )
+  }
+</article>

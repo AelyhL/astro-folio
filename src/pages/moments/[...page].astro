@@ -1,0 +1,76 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { GetStaticPathsOptions, Page } from 'astro';
+import EmptyState from '../../components/EmptyState.astro';
+import MomentCard from '../../components/MomentCard.astro';
+import Pagination from '../../components/Pagination.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../site.config';
+import { detectMath } from '../../utils/math';
+import { getSortedMoments } from '../../utils/moments';
+import { normalizePageSize } from '../../utils/posts';
+
+export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
+  const moments = await getSortedMoments();
+
+  // paginate() yields a single first page even for an empty collection.
+  return paginate(moments, {
+    pageSize: normalizePageSize(siteConfig.momentsPageSize),
+  });
+}
+
+interface Props {
+  page: Page<CollectionEntry<'moments'>>;
+}
+
+const { page } = Astro.props;
+const pageTitle = page.currentPage > 1 ? `Moments - Page ${page.currentPage}` : 'Moments';
+const pageDescription =
+  page.currentPage > 1
+    ? `Short notes and moments on ${siteConfig.title} (Page ${page.currentPage}).`
+    : `Short notes, thoughts, and moments on ${siteConfig.title}.`;
+const hasMath = page.data.some((entry) => detectMath(entry.body));
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  searchScope="moments"
+  indexable={page.data.length > 0}
+  hasMath={hasMath}
+>
+  {
+    page.data.length === 0 ? (
+      <section aria-label="Moments stream">
+        <h1 class="sr-only">{pageTitle}</h1>
+        <EmptyState>No posts yet.</EmptyState>
+      </section>
+    ) : (
+      <div class="mx-auto max-w-3xl">
+        <section aria-label="Moments stream" class="w-full min-w-0">
+          <h1 class="sr-only">{pageTitle}</h1>
+          <div
+            class="flex flex-col gap-y-4"
+            data-pagefind-body
+            data-pagefind-filter="section:moments"
+            data-line-numbers={siteConfig.codeLineNumbers ? '' : undefined}
+          >
+            {page.data.map((entry, index) => (
+              <MomentCard
+                entry={entry}
+                eager={index === 0}
+                class={
+                  index >= 3
+                    ? '[content-visibility:auto] [contain-intrinsic-size:auto_220px]'
+                    : undefined
+                }
+              />
+            ))}
+          </div>
+
+          <Pagination prevUrl={page.url.prev} nextUrl={page.url.next} />
+        </section>
+      </div>
+    )
+  }
+</BaseLayout>
