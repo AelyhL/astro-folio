@@ -1,0 +1,44 @@
+---
+import { formatDate } from '../utils/date';
+
+export interface TimelineEvent {
+  /** ISO 日期（`YYYY-MM-DD`），展示格式遵循 `siteConfig.locale` */
+  date: string;
+  content: string;
+}
+
+export interface Props {
+  events: TimelineEvent[];
+  class?: string;
+}
+
+const { events, class: className } = Astro.props;
+---
+
+<ul class:list={['ps-0 sm:ps-2', className]}>
+  {
+    events.map((event, index) => (
+      <li class="group relative flex list-none gap-x-3 ps-0 sm:gap-x-2">
+        <span
+          aria-hidden="true"
+          class="z-10 my-2 ms-2 size-3 min-w-3 rounded-full border-2 border-base-content/50 transition-transform motion-reduce:transition-none group-hover:scale-125"
+        />
+        {index < events.length - 1 && (
+          <span
+            aria-hidden="true"
+            class="absolute start-[12px] top-[20px] h-[calc(100%-4px)] w-1 bg-base-content/10"
+          />
+        )}
+        <div class="flex gap-2 max-sm:flex-col">
+          <time
+            datetime={event.date}
+            class="w-fit shrink-0 whitespace-nowrap rounded py-1 font-mono text-sm max-sm:bg-base-200 max-sm:px-2 sm:min-w-[82px] sm:text-right"
+          >
+            {formatDate(new Date(event.date))}
+          </time>
+          <div set:html={event.content}></div>
+        </div>
+      </li>
+    ))
+  }
+</ul>

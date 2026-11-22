@@ -1,0 +1,177 @@
+---
+title: "MDX 内容组件库演示"
+description: "集中展示 Card、Collapse、Aside、Tabs、CardList、Timeline、Steps、Button 与 Toast 的用法。"
+publishDate: 2026-11-22
+tags:
+  - Astro
+---
+
+import Aside from '../../components/Aside.astro';
+import Button from '../../components/Button.astro';
+import Card from '../../components/Card.astro';
+import CardList from '../../components/CardList.astro';
+import Collapse from '../../components/Collapse.astro';
+import NavLink from '../../components/NavLink.astro';
+import Steps from '../../components/Steps.astro';
+import TabItem from '../../components/TabItem.astro';
+import Tabs from '../../components/Tabs.astro';
+import Timeline from '../../components/Timeline.astro';
+
+以下示例覆盖文章内常用的交互与排版组件，用于验证组件样式、无障碍属性与客户端脚本绑定。
+
+## Card
+
+<Card as="a" href="#card" heading="示例卡片" subheading="可点击卡片容器" date="2026-11-22">
+  卡片默认插槽用于放置简短补充说明。
+</Card>
+
+## Collapse
+
+<Collapse title="基础折叠面板">
+  <p>点击标题栏即可展开或收起折叠内容。</p>
+</Collapse>
+
+<Collapse title="带前置插槽的折叠面板">
+  <div slot="before" class="mt-2">
+    <p>前置插槽内容始终可见，不随折叠状态切换。</p>
+  </div>
+  <p>折叠主体内容区域。</p>
+</Collapse>
+
+## Aside
+
+<Aside>
+  默认 NOTE 提示框，使用主题强调色。
+</Aside>
+
+<Aside type="tip">
+  ```js
+  const theme = 'catppuccin';
+  ```
+</Aside>
+
+<Aside type="caution" title="注意事项">
+  自定义标题的 CAUTION 提示框，用于提醒潜在边界条件。
+</Aside>
+
+<Aside type="danger">
+  DANGER 提示框，用于高风险操作警示。
+</Aside>
+
+## Tabs
+
+<Tabs>
+  <TabItem label="Latte">
+    日间浅色主题面板。
+  </TabItem>
+  <TabItem label="Mocha">
+    夜间深色主题面板。
+  </TabItem>
+</Tabs>
+
+相同 `syncKey` 的两组标签页会联动切换并持久化选择：
+
+<Tabs syncKey="pkg" label="安装依赖">
+  <TabItem label="bun">
+    ```bash
+    bun add astro
+    ```
+  </TabItem>
+  <TabItem label="npm">
+    ```bash
+    npm install astro
+    ```
+  </TabItem>
+  <TabItem label="pnpm">
+    ```bash
+    pnpm add astro
+    ```
+  </TabItem>
+</Tabs>
+
+<Tabs syncKey="pkg" label="运行脚本">
+  <TabItem label="bun">
+    ```bash
+    bun run build
+    ```
+  </TabItem>
+  <TabItem label="npm">
+    ```bash
+    npm run build
+    ```
+  </TabItem>
+  <TabItem label="pnpm">
+    ```bash
+    pnpm build
+    ```
+  </TabItem>
+</Tabs>
+
+## CardList
+
+<CardList
+  collapse
+  title="可折叠链接列表"
+  list={[
+    { title: 'Astro 官方文档', link: 'https://astro.build/' },
+    { title: '纯文本备忘条目' },
+  ]}
+/>
+
+<CardList
+  title="多级嵌套列表"
+  list={[
+    {
+      title: '一级目录',
+      link: 'https://example.com',
+      children: [
+        { title: '二级条目 A' },
+        { title: '二级条目 B', link: 'https://example.com' },
+      ],
+    },
+    { title: '独立条目' },
+  ]}
+/>
+
+## Timeline
+
+<Timeline
+  events={[
+    { date: '2026-11-21', content: '完成博客核心路由与目录联动，支持 <i>HTML</i> 片段。' },
+    { date: '2026-11-22', content: '补齐 MDX 内容组件库与交互测试。' },
+  ]}
+/>
+
+## Steps
+
+<Steps>
+1. 定义组件 Props 与基础语义化标签。
+2. 编写最小客户端脚本处理 Tabs 与 Toast 事件。
+3. 在 MDX 文章中组合验证视觉与无障碍表现。
+
+   每一步都可以包含多段说明文字。
+</Steps>
+
+## Button & NavLink
+
+<div class="not-prose flex flex-wrap items-center gap-3">
+  <Button as="div" title="普通按钮" />
+  <Button title="胶囊样式" variant="pill" />
+  <Button variant="pill">
+    <i>Italic</i>
+  </Button>
+  <Button title="带图标" icon="lucide:info" />
+  <NavLink href="#button--navlink" title="返回" />
+  <NavLink href="#button--navlink" title="继续" direction="ahead" />
+</div>
+
+## Toast
+
+点击下方按钮触发全局 Toast 通知：
+
+<Button
+  as="button"
+  type="button"
+  title="Trigger Toast"
+  onclick={`document.dispatchEvent(new CustomEvent('toast', { detail: { message: 'Toast works!', time: 5000 } }))`}
+/>

@@ -1,0 +1,242 @@
+---
+import { buildTabsPanels, nextTabsId } from '../utils/tabs';
+
+export interface Props {
+  syncKey?: string;
+  label?: string;
+}
+
+const { syncKey, label } = Astro.props;
+const groupId = nextTabsId();
+
+const { panels, html: transformed } = buildTabsPanels(await Astro.slots.render('default'), groupId);
+---
+
+<div data-tabs data-sync-key={syncKey}>
+  {
+    panels.length > 0 && (
+      <div data-tabs-scroller class="not-prose mb-4 overflow-x-auto">
+        <div
+          role="tablist"
+          aria-label={label ?? 'Tabs'}
+          class="flex border-b-2 border-base-content/10"
+        >
+          {
+            panels.map((panel, index) => (
+              <button
+                type="button"
+                role="tab"
+                id={panel.tabId}
+                aria-controls={panel.panelId}
+                aria-selected={index === 0 ? 'true' : 'false'}
+                tabindex={index === 0 ? 0 : -1}
+                data-label={panel.label}
+                class="-mb-0.5 inline-grid flex-none cursor-pointer border-b-2 border-base-content/10 px-5 py-[0.2rem] whitespace-nowrap text-base-content transition-colors hover:text-accent focus-visible:-outline-offset-2 aria-selected:border-accent aria-selected:font-semibold aria-selected:text-accent"
+              >
+                <span class="col-start-1 row-start-1">{panel.label}</span>
+                <span
+                  aria-hidden="true"
+                  class="invisible col-start-1 row-start-1 font-semibold"
+                >
+                  {panel.label}
+                </span>
+              </button>
+            ))
+          }
+        </div>
+      </div>
+    )
+  }
+  <Fragment set:html={transformed} />
+</div>
+
+<script>
+  import { onPageLoad, prefersReducedMotion } from '../utils/lifecycle';
+
+  const STORAGE_PREFIX = 'folio-tabs:';
+  const NAV_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'Home', 'End']);
+
+  function scrollTabIntoView(tab: HTMLButtonElement): void {
+    const scroller = tab.closest<HTMLElement>('[data-tabs-scroller]');
+    if (!scroller || scroller.scrollWidth <= scroller.clientWidth) return;
+
+    const tabRect = tab.getBoundingClientRect();
+    const scrollerRect = scroller.getBoundingClientRect();
+    const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
+
+    if (tabRect.left < scrollerRect.left) {
+      scroller.scrollBy({ left: tabRect.left - scrollerRect.left, behavior });
+    } else if (tabRect.right > scrollerRect.right) {
+      scroller.scrollBy({ left: tabRect.right - scrollerRect.right, behavior });
+    }
+  }
+
+  function initTabs(signal: AbortSignal) {
+    const roots = Array.from(document.querySelectorAll<HTMLElement>('[data-tabs]'));
+    if (roots.length === 0) return;
+
+    interface TabsState {
+      root: HTMLElement;
+      tabs: HTMLButtonElement[];
+      panels: HTMLElement[];
+      activeIndex: number;
+    }
+
+    const states: TabsState[] = roots
+      .map((root) => {
+        const tabs = Array.from(
+          root.querySelectorAll<HTMLButtonElement>(
+            ':scope > [data-tabs-scroller] > [role="tablist"] > [role="tab"]',
+          ),
+        );
+        const selected = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+        return {
+          root,
+          tabs,
+          panels: Array.from(root.querySelectorAll<HTMLElement>(':scope > [data-tab-panel]')),
+          activeIndex: selected >= 0 ? selected : 0,
+        };
+      })
+      .filter((state) => state.tabs.length > 0 && state.tabs.length === state.panels.length);
+
+    if (states.length === 0) return;
+
+    const setTabActive = (state: TabsState, i: number, selected: boolean) => {
+      const tab = state.tabs[i];
+      const panel = state.panels[i];
+      if (!tab || !panel) return;
+      tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+      tab.setAttribute('tabindex', selected ? '0' : '-1');
+      if (selected) {
+        panel.removeAttribute('hidden');
+        panel.setAttribute('tabindex', '0');
+      } else {
+        panel.setAttribute('hidden', '');
+        panel.removeAttribute('tabindex');
+      }
+    };
+
+    const selectPanel = (state: TabsState, index: number, scroll = true) => {
+      if (index === state.activeIndex) return;
+      setTabActive(state, state.activeIndex, false);
+      setTabActive(state, index, true);
+      state.activeIndex = index;
+      const tab = state.tabs[index];
+      if (scroll && tab) {
+        scrollTabIntoView(tab);
+      }
+    };
+
+    const synced = new Map<string, TabsState[]>();
+    for (const state of states) {
+      const key = state.root.dataset.syncKey;
+      if (key) {
+        const group = synced.get(key) ?? [];
+        group.push(state);
+        synced.set(key, group);
+      }
+    }
+
+    const emitSelection = (state: TabsState, index: number) => {
+      const key = state.root.dataset.syncKey;
+      if (!key) return;
+      const label = state.tabs[index]?.dataset.label;
+      if (label === undefined) return;
+      try {
+        localStorage.setItem(`${STORAGE_PREFIX}${key}`, label);
+      } catch {
+        // storage unavailable
+      }
+      const group = synced.get(key);
+      if (!group || group.length < 2) return;
+      // Anchor the emitting tab group's viewport position so synced panels
+      // changing height above it do not cause a visible scroll jump.
+      const emitterTop = state.root.getBoundingClientRect().top;
+      for (const other of group) {
+        if (other === state) continue;
+        const target = other.tabs.findIndex((tab) => tab.dataset.label === label);
+        if (target >= 0) selectPanel(other, target, false);
+      }
+      const delta = state.root.getBoundingClientRect().top - emitterTop;
+      if (Math.abs(delta) > 1) {
+        window.scrollBy({ top: delta, behavior: 'instant' });
+      }
+    };
+
+    for (const state of states) {
+      const { root, tabs } = state;
+
+      tabs.forEach((tab, index) => {
+        tab.addEventListener(
+          'click',
+          () => {
+            selectPanel(state, index);
+            emitSelection(state, index);
+          },
+          { signal },
+        );
+      });
+
+      const tablist = tabs[0].closest('[role="tablist"]');
+      tablist?.addEventListener(
+        'keydown',
+        (event) => {
+          const { key } = event as KeyboardEvent;
+          if (!NAV_KEYS.has(key)) return;
+          event.preventDefault();
+          const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
+          let next: number;
+          if (key === 'Home') {
+            next = 0;
+          } else if (key === 'End') {
+            next = tabs.length - 1;
+          } else {
+            const direction = key === 'ArrowRight' ? 1 : -1;
+            next =
+              current < 0
+                ? 0
+                : (((current + direction) % tabs.length) + tabs.length) % tabs.length;
+          }
+          selectPanel(state, next);
+          tabs[next]?.focus();
+          emitSelection(state, next);
+        },
+        { signal },
+      );
+
+      const syncKey = root.dataset.syncKey;
+      if (syncKey) {
+        let stored: string | null = null;
+        try {
+          stored = localStorage.getItem(`${STORAGE_PREFIX}${syncKey}`);
+        } catch {
+          stored = null;
+        }
+        if (stored !== null) {
+          const index = tabs.findIndex((tab) => tab.dataset.label === stored);
+          if (index >= 0) selectPanel(state, index, false);
+        }
+      }
+    }
+
+    if (synced.size > 0) {
+      window.addEventListener(
+        'storage',
+        (event) => {
+          if (event.storageArea !== localStorage) return;
+          if (!event.key?.startsWith(STORAGE_PREFIX) || event.newValue === null) return;
+          const syncKey = event.key.slice(STORAGE_PREFIX.length);
+          const group = synced.get(syncKey);
+          if (!group) return;
+          for (const state of group) {
+            const target = state.tabs.findIndex((tab) => tab.dataset.label === event.newValue);
+            if (target >= 0) selectPanel(state, target, false);
+          }
+        },
+        { signal },
+      );
+    }
+  }
+
+  onPageLoad(initTabs);
+</script>

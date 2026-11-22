@@ -1,0 +1,37 @@
+---
+import CardListItems from './CardListItems.astro';
+import Collapse from './Collapse.astro';
+
+export interface CardListItem {
+  title: string;
+  link?: string;
+  children?: CardListItem[];
+}
+
+export interface Props {
+  title: string;
+  list: CardListItem[];
+  collapse?: boolean;
+  class?: string;
+}
+
+const { title, list, collapse = false, class: className } = Astro.props;
+---
+
+{
+  collapse ? (
+    <Collapse title={title} class={['not-prose', className].filter(Boolean).join(' ')}>
+      <CardListItems list={list} main />
+    </Collapse>
+  ) : (
+    <div
+      class:list={[
+        'not-prose my-3 flex flex-col gap-y-2 rounded-xl border border-base-content/10 px-4 py-3 sm:py-4',
+        className,
+      ]}
+    >
+      <h3 class="text-lg font-medium text-base-content">{title}</h3>
+      <CardListItems list={list} main />
+    </div>
+  )
+}

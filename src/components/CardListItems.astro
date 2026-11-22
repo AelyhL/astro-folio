@@ -1,0 +1,42 @@
+---
+import { externalLinkAttrs } from '../utils/url';
+import type { CardListItem } from './CardList.astro';
+
+export interface Props {
+  list: CardListItem[];
+  main?: boolean;
+}
+
+const { list, main = false } = Astro.props;
+---
+
+<ul class:list={['flex flex-col gap-y-1', !main && 'ms-5 list-disc']}>
+  {
+    list.map((item) => (
+      <li>
+        {item.link ? (
+          <a
+            href={item.link}
+            {...externalLinkAttrs(item.link)}
+            class:list={[
+              'block transition-colors hover:text-accent',
+              main ? 'text-base-content' : 'text-subtext-1',
+            ]}
+          >
+            {item.title}
+          </a>
+        ) : (
+          <p
+            class:list={[
+              'mt-1 mb-2 block',
+              main ? 'text-base-content' : 'text-subtext-1',
+            ]}
+          >
+            {item.title}
+          </p>
+        )}
+        {item.children && item.children.length > 0 && <Astro.self list={item.children} />}
+      </li>
+    ))
+  }
+</ul>

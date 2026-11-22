@@ -1,0 +1,21 @@
+---
+import { AstroError } from 'astro/errors';
+import { TAB_ITEM_TAG } from '../utils/tabs';
+
+export interface Props {
+  label: string;
+}
+
+const { label } = Astro.props;
+
+if (!label) {
+  throw new AstroError(
+    'Missing `label` prop on `<TabItem>`.',
+    'Example: <TabItem label="Tab label">…</TabItem>',
+  );
+}
+
+const Tag = TAB_ITEM_TAG;
+---
+
+<Tag data-label={label}><slot /></Tag>

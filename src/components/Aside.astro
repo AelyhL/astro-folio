@@ -1,0 +1,75 @@
+---
+import { AstroError } from 'astro/errors';
+import { Icon } from 'astro-icon/components';
+
+export interface Props {
+  type?: 'note' | 'tip' | 'caution' | 'danger';
+  title?: string;
+  class?: string;
+}
+
+const VARIANTS = {
+  note: {
+    border: 'border-accent',
+    bg: 'bg-accent/8 dark:bg-accent/10',
+    text: 'text-accent',
+    icon: 'lucide:info',
+  },
+  tip: {
+    border: 'border-primary',
+    bg: 'bg-primary/8 dark:bg-primary/10',
+    text: 'text-primary',
+    icon: 'lucide:lightbulb',
+  },
+  caution: {
+    border: 'border-warning',
+    bg: 'bg-warning/8 dark:bg-warning/10',
+    text: 'text-warning',
+    icon: 'lucide:alert-triangle',
+  },
+  danger: {
+    border: 'border-error',
+    bg: 'bg-error/8 dark:bg-error/10',
+    text: 'text-error',
+    icon: 'lucide:alert-octagon',
+  },
+} as const;
+
+const { type = 'note', title, class: className } = Astro.props;
+
+if (!Object.hasOwn(VARIANTS, type)) {
+  throw new AstroError(
+    `Invalid \`type\` prop passed to \`<Aside>\`: "${String(type)}".`,
+    `Expected one of: ${Object.keys(VARIANTS).join(', ')}.`,
+  );
+}
+
+const variant = VARIANTS[type as keyof typeof VARIANTS];
+const heading = title ?? type.toUpperCase();
+---
+
+<aside
+  aria-label={heading}
+  class:list={['my-3 overflow-hidden rounded-xl border border-base-content/10', className]}
+>
+  <div class:list={['border-l-8 px-4 py-3', variant.border, variant.bg]}>
+    <p
+      class:list={['not-prose flex items-center gap-x-2 font-medium', variant.text]}
+      aria-hidden="true"
+    >
+      <Icon name={variant.icon} class="size-5" aria-hidden="true" />
+      <span>{heading}</span>
+    </p>
+    <div class="aside-content mt-2"><slot /></div>
+  </div>
+</aside>
+
+<style>
+  .aside-content > :global(:first-child) {
+    margin-block-start: 0;
+  }
+
+  .aside-content > :global(:last-child) {
+    margin-block-end: 0;
+  }
+</style>

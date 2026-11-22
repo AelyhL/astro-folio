@@ -1,0 +1,37 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { externalLinkAttrs } from '../utils/url';
+
+export type Props = HTMLAttributes<'a'> &
+  HTMLAttributes<'div'> & {
+    as?: 'a' | 'div' | 'article' | 'section' | 'li';
+    href?: string;
+    heading?: string;
+    subheading?: string;
+    date?: string;
+    class?: string;
+  };
+
+const { as, href, heading, subheading, date, class: className, ...rest } = Astro.props;
+const Tag = as ?? (href ? 'a' : 'div');
+const linkAttrs = Tag === 'a' && href ? { href, ...externalLinkAttrs(href) } : {};
+---
+
+<Tag
+  {...linkAttrs}
+  {...rest}
+  class:list={[
+    'not-prose relative block rounded-2xl border border-base-content/10 bg-base-200 px-5 py-3',
+    Tag === 'a' && href && 'transition-colors hover:bg-surface-hover',
+    className,
+  ]}
+>
+  <div class="flex flex-col gap-y-1.5">
+    <div class="flex flex-col gap-y-0.5">
+      {heading && <h3 class="text-lg font-medium text-base-content">{heading}</h3>}
+      {subheading && <p class="text-subtext-1">{subheading}</p>}
+      {date && <p class="text-subtext-1">{date}</p>}
+    </div>
+    <slot />
+  </div>
+</Tag>
