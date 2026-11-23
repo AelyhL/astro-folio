@@ -1,16 +1,66 @@
 ---
+import Avatar from '../components/Avatar.astro';
+import NavLink from '../components/NavLink.astro';
+import PostRow from '../components/PostRow.astro';
+import Section from '../components/Section.astro';
+import SkillGroup from '../components/SkillGroup.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../site.config';
+import { getPublishedPosts } from '../utils/posts';
+import { url } from '../utils/url';
+
+const homePostLimit = Math.max(0, Math.floor(siteConfig.homePostLimit));
+const latestPosts = homePostLimit > 0 ? (await getPublishedPosts()).slice(0, homePostLimit) : [];
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<BaseLayout glow>
+  <div class="flex w-full flex-col items-center">
+    <section aria-label="Profile" class="mb-10 flex flex-col items-center gap-y-7">
+      <Avatar />
+
+      <h1 class="text-3xl font-medium tracking-tight text-base-content">
+        {siteConfig.author}
+      </h1>
+    </section>
+
+    <div class="flex w-full flex-col gap-y-10 md:w-4/5 lg:w-5/6">
+      <Section title="About">
+        <p>Developer / Designer</p>
+        <p>Hi, I'm <strong>{siteConfig.author}</strong>.</p>
+        <NavLink
+          href={url('/about/')}
+          title="More about me"
+          direction="ahead"
+          class="w-fit self-end"
+        />
+      </Section>
+
+      {
+        latestPosts.length > 0 && (
+          <Section title="Posts">
+            <ul class="flex flex-col gap-2">
+              {latestPosts.map((post) => (
+                <PostRow post={post} showYear={true} />
+              ))}
+            </ul>
+            <NavLink
+              href={url('/blog/')}
+              title="More posts"
+              direction="ahead"
+              class="w-fit self-end"
+            />
+          </Section>
+        )
+      }
+
+      <Section title="Skills">
+        <SkillGroup
+          title="DevOps"
+          skills={['Linux', 'Docker', 'Nginx', 'GitHub Actions', 'Cloudflare', 'Git']}
+        />
+        <SkillGroup title="Languages" skills={['Python', 'Shell', 'Go', 'TypeScript']} />
+        <SkillGroup title="Databases" skills={['MySQL', 'PostgreSQL']} />
+      </Section>
+    </div>
+  </div>
+</BaseLayout>

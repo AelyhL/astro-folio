@@ -1,0 +1,109 @@
+---
+import NavLink from '../components/NavLink.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { url } from '../utils/url';
+---
+
+<BaseLayout
+  title="404 - Page Not Found"
+  description="The requested page could not be found."
+  noindex
+>
+  <section class="flex min-h-[55dvh] flex-col items-center justify-center py-12 text-center">
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 240 88"
+      fill="none"
+      aria-hidden="true"
+      class="h-20 w-auto text-base-content/85 sm:h-24"
+    >
+      <path
+        d="M 54 14 L 22 54 L 66 54"
+        pathLength="1"
+        stroke="currentColor"
+        stroke-width="5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="digit-stroke"
+        style="--delay: 0.05s; --duration: 0.5s;"
+      />
+      <path
+        d="M 54 14 L 54 74"
+        pathLength="1"
+        stroke="currentColor"
+        stroke-width="5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="digit-stroke"
+        style="--delay: 0.35s; --duration: 0.35s;"
+      />
+      <path
+        d="M 120 14 A 24 30 0 0 0 120 74 A 24 30 0 0 0 120 14 Z"
+        pathLength="1"
+        stroke="currentColor"
+        stroke-width="5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="digit-stroke text-accent"
+        style="--delay: 0.55s; --duration: 0.65s;"
+      />
+      <path
+        d="M 206 14 L 174 54 L 218 54"
+        pathLength="1"
+        stroke="currentColor"
+        stroke-width="5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="digit-stroke"
+        style="--delay: 1s; --duration: 0.5s;"
+      />
+      <path
+        d="M 206 14 L 206 74"
+        pathLength="1"
+        stroke="currentColor"
+        stroke-width="5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="digit-stroke"
+        style="--delay: 1.3s; --duration: 0.35s;"
+      />
+    </svg>
+
+    <h1 class="page-title mt-6">
+      Page Not Found
+    </h1>
+    <NavLink href={url('/')} title="Back to Home" class="mt-7" />
+  </section>
+</BaseLayout>
+
+<style>
+  .digit-stroke {
+    opacity: 0;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw-stroke var(--duration, 0.55s) cubic-bezier(0.22, 1, 0.36, 1)
+      var(--delay, 0s) forwards;
+  }
+
+  @keyframes draw-stroke {
+    0% {
+      opacity: 0;
+      stroke-dashoffset: 1;
+    }
+    1% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 1;
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .digit-stroke {
+      opacity: 1;
+      stroke-dashoffset: 0;
+      animation: none;
+    }
+  }
+</style>
