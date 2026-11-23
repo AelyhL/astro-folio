@@ -1,0 +1,192 @@
+---
+import type { MarkdownHeading } from 'astro';
+import ToolGroup from '../components/ToolGroup.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContentLayout from '../layouts/ContentLayout.astro';
+import { siteConfig } from '../site.config';
+import { externalLinkAttrs, url } from '../utils/url';
+
+const HEADINGS: MarkdownHeading[] = [
+  { depth: 2, slug: 'tools', text: 'Tools' },
+  { depth: 2, slug: 'about-blog', text: 'About Blog' },
+];
+---
+
+<BaseLayout
+  title="About"
+  description={`About ${siteConfig.author}, daily tools, and how ${siteConfig.title} is built.`}
+>
+  <ContentLayout headings={HEADINGS}>
+    <div class="prose">
+      <h1 class="sr-only">About</h1>
+      <p>Developer / Designer</p>
+      <p>Hi, I'm <strong>{siteConfig.author}</strong>.</p>
+      <h2 id="tools">Tools</h2>
+      <p>The tools I reach for every day:</p>
+      <ToolGroup
+        title="Productivity"
+        tools={[
+          {
+            name: 'Helium',
+            description: 'Browser',
+            href: 'https://helium.computer/',
+            icon: 'tools/helium',
+          },
+          {
+            name: 'Firefox Developer Edition',
+            description: 'Browser',
+            href: 'https://www.mozilla.org/firefox/developer/',
+            icon: 'tools/firefox-developer-edition',
+          },
+          {
+            name: 'Obsidian',
+            description: 'Knowledge Base',
+            href: 'https://obsidian.md/',
+            icon: 'tools/obsidian',
+          },
+          {
+            name: 'Notion',
+            description: 'Note Taking',
+            href: 'https://www.notion.so/',
+            icon: 'tools/notion',
+          },
+        ]}
+      />
+      <ToolGroup
+        title="Development"
+        tools={[
+          {
+            name: 'Rex',
+            description: 'Terminal',
+            href: 'https://www.superlogical.com/rex/',
+            icon: 'tools/rex.png',
+          },
+          {
+            name: 'Zed',
+            description: 'Editor',
+            href: 'https://zed.dev/',
+            icon: 'tools/zed',
+          },
+          {
+            name: 'VS Code',
+            description: 'Editor',
+            href: 'https://code.visualstudio.com/',
+            icon: 'tools/vscode',
+          },
+          {
+            name: 'IntelliJ IDEA',
+            description: 'IDE',
+            href: 'https://www.jetbrains.com/idea/',
+            icon: 'tools/intellij-idea',
+          },
+          {
+            name: 'magpie',
+            description: 'AI Model Gateway',
+            href: 'https://usemagpie.ai/',
+            icon: 'tools/magpie',
+          },
+          {
+            name: 'Pi',
+            description: 'Coding Agent',
+            href: 'https://pi.dev/',
+            icon: 'tools/pi',
+          },
+          {
+            name: 'Devin',
+            description: 'Coding Agent',
+            href: 'https://devin.ai/',
+            icon: 'tools/devin',
+          },
+          {
+            name: 'OpenCode',
+            description: 'Coding Agent',
+            href: 'https://opencode.ai/',
+            icon: 'tools/opencode',
+          },
+          {
+            name: 'Codex',
+            description: 'Coding Agent',
+            href: 'https://openai.com/codex/',
+            icon: 'tools/codex',
+          },
+          {
+            name: 'Antigravity',
+            description: 'Coding Agent',
+            href: 'https://antigravity.google/',
+            icon: 'tools/antigravity',
+          },
+        ]}
+      />
+      <ToolGroup
+        title="Environment"
+        tools={[
+          {
+            name: 'macOS 27 Golden Gate',
+            description: 'Apple Desktop OS',
+            href: 'https://www.apple.com/macos/',
+            icon: 'tools/apple',
+          },
+          {
+            name: 'Debian 13',
+            description: 'Linux Distribution',
+            href: 'https://www.debian.org/',
+            icon: 'tools/debian',
+          },
+          {
+            name: 'Windows 11',
+            description: 'Microsoft Desktop OS',
+            href: 'https://www.microsoft.com/windows',
+            icon: 'tools/windows',
+          },
+        ]}
+      />
+
+      <h2 id="about-blog">About Blog</h2>
+      <p>This site is built on the following projects and services:</p>
+      <ul>
+        <li>
+          <strong>Framework &amp; Theme</strong>:{' '}
+          <a href="https://astro.build/" {...externalLinkAttrs('https://astro.build/')}>
+            Astro
+          </a>{' '}
+          +{' '}
+          <a
+            href="https://github.com/AelyhL/astro-folio"
+            {...externalLinkAttrs('https://github.com/AelyhL/astro-folio')}
+          >
+            Folio
+          </a>
+        </li>
+        <li>
+          <strong>Styling</strong>:{' '}
+          <a href="https://tailwindcss.com/" {...externalLinkAttrs('https://tailwindcss.com/')}>
+            Tailwind CSS
+          </a>{' '}
+          +{' '}
+          <a href="https://catppuccin.com/" {...externalLinkAttrs('https://catppuccin.com/')}>
+            Catppuccin
+          </a>
+        </li>
+        <li>
+          <strong>Search</strong>:{' '}
+          <a href="https://pagefind.app/" {...externalLinkAttrs('https://pagefind.app/')}>
+            Pagefind
+          </a>
+        </li>
+        <li>
+          <strong>Hosting</strong>:{' '}
+          <a href="https://pages.github.com/" {...externalLinkAttrs('https://pages.github.com/')}>
+            GitHub Pages
+          </a>
+        </li>
+      </ul>
+      {
+        siteConfig.rss.enable && (
+          <p>
+            New posts are syndicated via <a href={url('/rss.xml')}>RSS</a>.
+          </p>
+        )
+      }
+    </div>
+  </ContentLayout>
+</BaseLayout>

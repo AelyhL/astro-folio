@@ -1,0 +1,47 @@
+---
+import type { ImageMetadata } from 'astro';
+import { resolveIcon, skillIcon } from '../utils/icons';
+import Button from './Button.astro';
+import ResolvedIcon from './ResolvedIcon.astro';
+
+export interface Skill {
+  name: string;
+  /** iconify 名（`devicon:python` 等）、src/assets/icons 内的相对路径
+   *  （`skills/python`、`skills/python.svg` 原样渲染、`skills/logo.png` 栅格图）
+   *  或 ImageMetadata；缺省或文件不存在时降级为纯文字 chip */
+  icon?: string | ImageMetadata;
+}
+
+export interface Props {
+  title: string;
+  /** 技能数组：纯字符串自动匹配常见名的 devicon 图标（未命中降级文字 chip），
+   *  需要自定义图标时传 `{ name, icon }` 对象 */
+  skills: (string | Skill)[];
+}
+
+const { title, skills } = Astro.props;
+---
+
+<div class="flex flex-col gap-y-2 md:flex-row md:gap-x-5 md:gap-y-0">
+  <h3 class="font-medium text-base-content md:w-1/5">{title}</h3>
+  <ul class="flex flex-wrap items-center gap-x-2 gap-y-2 md:w-4/5" aria-label={title}>
+    {
+      skills.map((skill) => {
+        const name = typeof skill === 'string' ? skill : skill.name;
+        const icon =
+          typeof skill === 'string'
+            ? skillIcon(skill)
+            : resolveIcon(skill.icon, { required: false });
+        return (
+          <li>
+            <Button as="span" variant="pill" title={name}>
+              <Fragment slot="before">
+                <ResolvedIcon icon={icon} width={32} class="size-4" />
+              </Fragment>
+            </Button>
+          </li>
+        );
+      })
+    }
+  </ul>
+</div>

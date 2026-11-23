@@ -1,0 +1,116 @@
+---
+import type { MarkdownHeading } from 'astro';
+import Button from '../components/Button.astro';
+import Collapse from '../components/Collapse.astro';
+import ProjectGrid from '../components/ProjectGrid.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContentLayout from '../layouts/ContentLayout.astro';
+import { siteConfig } from '../site.config';
+
+const HEADINGS: MarkdownHeading[] = [
+  { depth: 2, slug: 'programs', text: 'Programs' },
+  { depth: 2, slug: 'learnings', text: 'Learnings' },
+  { depth: 2, slug: 'others', text: 'Others' },
+  { depth: 2, slug: 'gpg-signature', text: 'GPG Signature' },
+];
+
+const GPG_KEY_ID = '114514';
+---
+
+<BaseLayout
+  title="Projects"
+  description={`Selected projects, open-source work, and learnings by ${siteConfig.author}.`}
+>
+  <ContentLayout headings={HEADINGS}>
+    <div class="prose">
+      <h1 class="sr-only">Projects</h1>
+      <h2 id="programs">Programs</h2>
+      <ProjectGrid
+        projects={[
+          {
+            name: 'Folio',
+            description:
+              'A minimal, zero-magic personal blog and digital garden theme built with Astro v7, Tailwind CSS v4, and Catppuccin.',
+            icon: 'lucide:palette',
+            links: [
+              { type: 'github', href: 'https://github.com/AelyhL/astro-folio' },
+              { type: 'site', href: 'https://example.com' },
+            ],
+          },
+          {
+            name: 'Example Project',
+            description: 'A placeholder project card — replace it with your own work.',
+            icon: 'lucide:rocket',
+            links: [
+              { type: 'github', href: 'https://github.com/yourname/example-project' },
+              { type: 'site', href: 'https://example.com' },
+            ],
+          },
+        ]}
+      />
+      <Collapse title="Some old projects">
+        <ProjectGrid
+          projects={[
+            {
+              name: 'Sample CLI Tool',
+              description: 'An example entry for an older command-line project.',
+              icon: 'lucide:terminal',
+              links: [{ type: 'github', href: 'https://github.com/yourname/sample-cli' }],
+            },
+            {
+              name: 'Demo Web App',
+              description: 'A second archived example showing tags and a site link.',
+              icon: 'lucide:globe',
+              links: [{ type: 'site', href: 'https://example.com/demo' }],
+            },
+          ]}
+        />
+      </Collapse>
+
+      <h2 id="learnings">Learnings</h2>
+      <ProjectGrid
+        projects={[
+          {
+            name: 'Learning Notes',
+            description: 'An example entry for study notes or exercises from a course or book.',
+            links: [{ type: 'github', href: 'https://github.com/yourname/learning-notes' }],
+          },
+          {
+            name: 'Example Course Labs',
+            description: 'Another placeholder for coursework, labs, or reading notes.',
+            links: [{ type: 'github', href: 'https://github.com/yourname/course-labs' }],
+          },
+        ]}
+      />
+
+      <h2 id="others">Others</h2>
+      <ProjectGrid
+        projects={[
+          {
+            name: 'GitHub',
+            description: 'My GitHub profile and open-source activity.',
+            links: [
+              {
+                type: 'github',
+                href:
+                  siteConfig.social.find((s) => s.icon.includes('github'))?.href ??
+                  'https://github.com/',
+              },
+            ],
+          },
+        ]}
+      />
+
+      <h2 id="gpg-signature">GPG Signature</h2>
+      <p>
+        You can verify the authenticity of files I sign by checking the GPG signature. My GPG key
+        is <code>{GPG_KEY_ID}</code>; you can find it on the OpenPGP key servers.
+      </p>
+      <Button
+        href={`https://keys.openpgp.org/search?q=${GPG_KEY_ID}`}
+        title="Checkout my key"
+        icon="lucide:key-round"
+      />
+    </div>
+  </ContentLayout>
+</BaseLayout>
