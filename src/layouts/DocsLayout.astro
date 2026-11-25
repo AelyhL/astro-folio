@@ -1,0 +1,150 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { MarkdownHeading } from 'astro';
+import { Icon } from 'astro-icon/components';
+import BackToTop from '../components/BackToTop.astro';
+import DocsSidebar from '../components/DocsSidebar.astro';
+import HoverArrow from '../components/HoverArrow.astro';
+import NavLink from '../components/NavLink.astro';
+import TableOfContents from '../components/TableOfContents.astro';
+import { siteConfig } from '../site.config';
+import { type DocGroup, getDocGroupId, getDocGroupMeta } from '../utils/docs';
+import { detectMath } from '../utils/math';
+import { url } from '../utils/url';
+import BaseLayout from './BaseLayout.astro';
+
+export interface Props {
+  entry: CollectionEntry<'docs'>;
+  headings: MarkdownHeading[];
+  groups: DocGroup[];
+  prev?: CollectionEntry<'docs'>;
+  next?: CollectionEntry<'docs'>;
+}
+
+const { entry, headings, groups, prev, next } = Astro.props;
+
+const hasMath = detectMath(entry.body);
+const tocHeadings = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+const showToc = tocHeadings.length >= 2;
+const groupMeta = getDocGroupMeta(getDocGroupId(entry.id));
+---
+
+<BaseLayout
+  title={entry.data.title}
+  description={entry.data.description}
+  hasMath={hasMath}
+  searchScope="docs"
+  indexable={true}
+  glow
+>
+  <div
+    class="mt-2 grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_12rem] lg:grid-cols-[13.5rem_minmax(0,1fr)_12.5rem] md:items-start"
+  >
+    <DocsSidebar groups={groups} currentId={entry.id} />
+
+    <div class="min-w-0">
+      <div class="flex items-center justify-between gap-3 lg:hidden" data-pagefind-ignore>
+        <NavLink href={url('/docs')} title="Docs" />
+        <button
+          type="button"
+          id="docs-drawer-open"
+          aria-label="Open docs navigation"
+          aria-expanded="false"
+          aria-controls="docs-drawer"
+          class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-base-content/10 bg-base-200/70 px-3 py-1.5 text-xs font-medium text-base-content transition-colors hover:bg-surface-hover"
+        >
+          <Icon name="lucide:panel-left" class="size-3.5 shrink-0" aria-hidden="true" />
+          <span>Docs Menu</span>
+        </button>
+      </div>
+
+      <article
+        lang={entry.data.language?.trim() || undefined}
+        data-pagefind-body
+        data-pagefind-filter="section:docs"
+        data-line-numbers={siteConfig.codeLineNumbers ? '' : undefined}
+        class="mt-5 w-full lg:mt-0"
+      >
+        <header>
+          <p class="text-xs font-semibold tracking-wider text-accent uppercase" data-pagefind-ignore>
+            {groupMeta.title}
+          </p>
+          <h1 class="page-title mt-1.5">
+            {entry.data.title}
+          </h1>
+          <p class="mt-3 text-sm leading-relaxed text-subtext-1">
+            {entry.data.description}
+          </p>
+          <div
+            class="mt-4 w-1/2 border-t border-base-content/10 max-md:mx-auto sm:mt-6 sm:w-1/3"
+            aria-hidden="true"
+          />
+        </header>
+
+        <div id="doc-content" class="prose mt-8">
+          <slot />
+        </div>
+      </article>
+
+      {
+        (prev || next) && (
+          <nav
+            aria-label="Docs pagination"
+            class="mt-10 flex gap-3 border-t border-base-content/10 pt-6 max-sm:flex-col sm:justify-between"
+            data-pagefind-ignore
+          >
+            <span class="min-w-0">
+              {prev && (
+                <a
+                  href={url(`/docs/${prev.id}`)}
+                  class="group inline-flex max-w-full flex-col gap-1 no-underline"
+                >
+                  <span class="text-xs text-subtext-1">Previous</span>
+                  <span class="inline-flex items-center gap-x-2">
+                    <HoverArrow
+                      size={18}
+                      class="shrink-0 rotate-180 stroke-subtext-1 transition-colors group-hover:stroke-accent"
+                    />
+                    <span class="truncate font-medium text-base-content transition-colors group-hover:text-accent">
+                      {prev.data.title}
+                    </span>
+                  </span>
+                </a>
+              )}
+            </span>
+
+            <span class="min-w-0 sm:text-right max-sm:self-end">
+              {next && (
+                <a
+                  href={url(`/docs/${next.id}`)}
+                  class="group inline-flex max-w-full flex-col gap-1 no-underline sm:items-end"
+                >
+                  <span class="text-xs text-subtext-1">Next</span>
+                  <span class="inline-flex items-center gap-x-2">
+                    <span class="truncate font-medium text-base-content transition-colors group-hover:text-accent">
+                      {next.data.title}
+                    </span>
+                    <HoverArrow
+                      size={18}
+                      class="shrink-0 stroke-subtext-1 transition-colors group-hover:stroke-accent"
+                    />
+                  </span>
+                </a>
+              )}
+            </span>
+          </nav>
+        )
+      }
+    </div>
+
+    {
+      showToc ? (
+        <TableOfContents headings={tocHeadings} />
+      ) : (
+        <div class="hidden md:block" aria-hidden="true" />
+      )
+    }
+  </div>
+
+  <BackToTop />
+</BaseLayout>

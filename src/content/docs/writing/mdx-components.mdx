@@ -1,0 +1,111 @@
+---
+title: "内置 MDX 组件"
+description: "Aside、Collapse、Card、CardList、Tabs、Timeline、Steps、Button、NavLink 与 Toast 的效果与用法。"
+order: 3
+---
+
+import Aside from '../../../components/Aside.astro';
+import Button from '../../../components/Button.astro';
+import Card from '../../../components/Card.astro';
+import CardList from '../../../components/CardList.astro';
+import Collapse from '../../../components/Collapse.astro';
+import NavLink from '../../../components/NavLink.astro';
+import Steps from '../../../components/Steps.astro';
+import TabItem from '../../../components/TabItem.astro';
+import Tabs from '../../../components/Tabs.astro';
+import Timeline from '../../../components/Timeline.astro';
+
+在 `.mdx` 文件顶部从 `src/components/` 导入组件后即可直接使用。
+
+## 提示框（Aside）
+
+支持 `type`: `'note'`（默认）| `'tip'` | `'caution'` | `'danger'`，以及可选 `title`。
+
+<Aside type="tip" title="实用提示">
+  `Aside` 内部可直接嵌套 Markdown 列表、链接与代码块。
+</Aside>
+
+<Collapse title="查看用法">
+  ```mdx
+  <Aside type="tip" title="实用提示">
+    内容区域支持任意 Markdown。
+  </Aside>
+  ```
+</Collapse>
+
+## 折叠面板（Collapse）
+
+基于原生 `<details>` 实现，支持可选 `before` 插槽，展开收起无需额外脚本。
+
+<Collapse title="点击展开示例面板">
+  <p>折叠面板正文内容，支持键盘 Enter / Space 切换。</p>
+</Collapse>
+
+## 标签页（Tabs & TabItem）
+
+传入相同 `syncKey` 时，同组标签页会联动切换并在刷新后记住当前选择：
+
+<Tabs syncKey="demo-tabs" label="示例标签页">
+  <TabItem label="Overview">
+    第一个标签页面板，支持任意 Markdown 内容。
+  </TabItem>
+  <TabItem label="Usage">
+    通过 `label` 设置标题，键盘左右方向键可快速切换。
+  </TabItem>
+</Tabs>
+
+<Collapse title="查看用法">
+  ```mdx
+  <Tabs syncKey="demo-tabs" label="示例标签页">
+    <TabItem label="Overview">面板一</TabItem>
+    <TabItem label="Usage">面板二</TabItem>
+  </Tabs>
+  ```
+</Collapse>
+
+## 卡片与列表（Card & CardList）
+
+<Card as="a" href="#卡片与列表card--cardlist" heading="Card 组件" subheading="支持 as='a' 或 'div'" date="2026-11-26">
+  自动继承外链安全属性与主题悬浮高亮。
+</Card>
+
+<CardList
+  collapse
+  title="可折叠嵌套列表"
+  list={[
+    { title: 'Astro 文档', link: 'https://docs.astro.build/' },
+    {
+      title: '二级目录示例',
+      children: [{ title: '子条目 A' }, { title: '子条目 B' }],
+    },
+  ]}
+/>
+
+## 时间线与步骤条（Timeline & Steps）
+
+<Timeline
+  events={[
+    { date: 'Step 1', content: '按模块编写组件与工具函数。' },
+    { date: 'Step 2', content: '在 MDX 中组合验证与构建。' },
+  ]}
+/>
+
+<Steps>
+1. 在 `.mdx` 顶部导入所需组件。
+2. 传入属性或嵌套 Markdown 有序列表。
+3. 构建期直接输出静态 HTML。
+</Steps>
+
+## 按钮、导航链接与通知（Button / NavLink / Toast）
+
+<div class="not-prose flex flex-wrap items-center gap-3">
+  <Button title="胶囊按钮" variant="pill" icon="lucide:sparkles" />
+  <NavLink href="#提示框aside" title="回到顶部示例" />
+  <NavLink href="#按钮导航链接与通知button--navlink--toast" title="锚点前进" direction="ahead" />
+  <Button
+    as="button"
+    type="button"
+    title="触发 Toast"
+    onclick={`document.dispatchEvent(new CustomEvent('toast', { detail: { message: 'Hello from Docs!', time: 3500 } }))`}
+  />
+</div>

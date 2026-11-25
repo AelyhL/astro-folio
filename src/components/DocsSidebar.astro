@@ -1,0 +1,221 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { DocGroup } from '../utils/docs';
+import { url } from '../utils/url';
+
+export interface Props {
+  groups: DocGroup[];
+  currentId?: string;
+}
+
+const { groups, currentId } = Astro.props;
+
+const linkBaseClass =
+  'block rounded-lg px-2.5 py-1.5 text-sm leading-6 transition-colors hover:bg-surface-hover hover:text-base-content';
+const linkActiveClass = 'bg-surface-hover font-medium text-accent';
+const linkIdleClass = 'text-subtext-1';
+---
+
+<aside
+  aria-label="Docs navigation"
+  data-pagefind-ignore
+  class="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto lg:pe-2"
+>
+  <div class="mb-5">
+    <a
+      href={url('/docs')}
+      aria-current={currentId === undefined ? 'page' : undefined}
+      class:list={[
+        'inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors hover:bg-surface-hover',
+        currentId === undefined ? 'bg-surface-hover text-accent' : 'text-base-content',
+      ]}
+    >
+      <Icon name="lucide:book-open" class="size-4 shrink-0" aria-hidden="true" />
+      <span>Docs Overview</span>
+    </a>
+  </div>
+
+  <nav class="space-y-6">
+    {
+      groups.map((group) => (
+        <div>
+          <h2 class="px-2.5 text-xs font-semibold tracking-wider text-subtext-0 uppercase">
+            {group.title}
+          </h2>
+          <ul class="mt-2 space-y-1">
+            {group.items.map((item) => {
+              const isCurrent = item.id === currentId;
+              return (
+                <li>
+                  <a
+                    href={url(`/docs/${item.id}`)}
+                    aria-current={isCurrent ? 'page' : undefined}
+                    class:list={[linkBaseClass, isCurrent ? linkActiveClass : linkIdleClass]}
+                  >
+                    {item.data.title}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))
+    }
+  </nav>
+</aside>
+
+<dialog
+  id="docs-drawer"
+  class="docs-drawer lg:hidden"
+  aria-label="Docs navigation"
+  data-pagefind-ignore
+>
+  <div class="docs-drawer-scroller">
+    <nav
+      class="docs-drawer-sheet border-r border-base-content/10 bg-base-200 px-4 py-5 text-base-content shadow-xl"
+    >
+      <div class="flex items-center justify-between gap-2 border-b border-base-content/10 pb-3">
+        <a
+          href={url('/docs')}
+          class="inline-flex items-center gap-2 text-sm font-semibold text-base-content hover:text-accent"
+        >
+          <Icon name="lucide:book-open" class="size-4 shrink-0" aria-hidden="true" />
+          <span>Docs</span>
+        </a>
+        <button
+          type="button"
+          id="docs-drawer-close"
+          aria-label="Close docs navigation"
+          autofocus
+          class="icon-btn -me-1.5 text-subtext-1 hover:text-base-content"
+        >
+          <Icon name="lucide:x" class="size-4" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-6 overflow-y-auto pb-8">
+        {
+          groups.map((group) => (
+            <div>
+              <h2 class="px-2.5 text-xs font-semibold tracking-wider text-subtext-0 uppercase">
+                {group.title}
+              </h2>
+              <ul class="mt-2 space-y-1">
+                {group.items.map((item) => {
+                  const isCurrent = item.id === currentId;
+                  return (
+                    <li>
+                      <a
+                        href={url(`/docs/${item.id}`)}
+                        aria-current={isCurrent ? 'page' : undefined}
+                        class:list={[linkBaseClass, isCurrent ? linkActiveClass : linkIdleClass]}
+                      >
+                        {item.data.title}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </nav>
+  </div>
+</dialog>
+
+<script>
+  import { onPageLoad } from '../utils/lifecycle';
+
+  function initDocsDrawer(signal: AbortSignal) {
+    const drawer = document.getElementById('docs-drawer');
+    const openBtn = document.getElementById('docs-drawer-open');
+    const closeBtn = document.getElementById('docs-drawer-close');
+    if (!(drawer instanceof HTMLDialogElement) || !openBtn || !closeBtn) return;
+
+    const scroller = drawer.querySelector<HTMLElement>('.docs-drawer-scroller');
+    const sheet = drawer.querySelector<HTMLElement>('.docs-drawer-sheet');
+    if (!scroller || !sheet) return;
+
+    const openDrawer = async () => {
+      if (drawer.open) return;
+      drawer.showModal();
+      if (!CSS.supports('scroll-initial-target', 'nearest')) {
+        scroller.scrollTo({ left: scroller.offsetWidth, behavior: 'instant' });
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        );
+      }
+      scroller.scrollTo({ left: 0, behavior: 'auto' });
+    };
+
+    const closeDrawer = () => {
+      if (!drawer.open) return;
+      scroller.scrollTo({ left: scroller.offsetWidth, behavior: 'auto' });
+    };
+
+    const visibleThreshold = Math.min(0.05, 1 / Math.max(window.innerWidth, 1));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries.at(-1);
+        if (!entry) return;
+        if (entry.intersectionRatio < visibleThreshold) {
+          if (drawer.open) drawer.close();
+          openBtn.setAttribute('aria-expanded', 'false');
+        } else if (entry.intersectionRatio >= 0.99) {
+          openBtn.setAttribute('aria-expanded', 'true');
+        }
+      },
+      { root: drawer, threshold: [visibleThreshold, 1] },
+    );
+    observer.observe(sheet);
+
+    if (!CSS.supports('animation-timeline: scroll()')) {
+      scroller.addEventListener(
+        'scroll',
+        () => {
+          const width = sheet.offsetWidth || 1;
+          const ratio = Math.max(0, Math.min(1, 1 - scroller.scrollLeft / width));
+          drawer.style.setProperty('--drawer-backdrop', String(ratio));
+        },
+        { passive: true, signal },
+      );
+    }
+
+    openBtn.addEventListener('click', openDrawer, { signal });
+    closeBtn.addEventListener('click', closeDrawer, { signal });
+
+    drawer.addEventListener(
+      'click',
+      (event) => {
+        if (event.target instanceof Node && !sheet.contains(event.target)) {
+          closeDrawer();
+        }
+      },
+      { signal },
+    );
+
+    drawer.addEventListener(
+      'cancel',
+      (event) => {
+        if (event.cancelable) {
+          event.preventDefault();
+          closeDrawer();
+        }
+      },
+      { signal },
+    );
+
+    signal.addEventListener(
+      'abort',
+      () => {
+        observer.disconnect();
+        if (drawer.open) drawer.close();
+        openBtn.setAttribute('aria-expanded', 'false');
+      },
+      { once: true },
+    );
+  }
+
+  onPageLoad(initDocsDrawer);
+</script>

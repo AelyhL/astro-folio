@@ -682,3 +682,94 @@ span.katex-display {
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 18%, transparent);
   }
 }
+
+/* Docs mobile navigation drawer (top-layer <dialog> + scroll-snap + scroll-driven backdrop) */
+.docs-drawer {
+  --drawer-width: min(20rem, 80dvw, 100dvw - 24px);
+  --drawer-backdrop: 0;
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  z-index: 999;
+}
+
+.docs-drawer::backdrop {
+  background: #000;
+  opacity: calc(var(--drawer-backdrop) * 0.55);
+}
+
+.docs-drawer-scroller {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--drawer-width) 100%;
+  overflow-x: scroll;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+
+.docs-drawer-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .docs-drawer-scroller {
+    scroll-behavior: smooth;
+  }
+}
+
+.docs-drawer-scroller::after {
+  content: "";
+  scroll-snap-align: end;
+  /* biome-ignore lint/correctness/noUnknownProperty: CSS Scroll Snap 2 property with JS fallback */
+  scroll-initial-target: nearest;
+}
+
+.docs-drawer-sheet {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-align: start;
+  scrollbar-width: none;
+}
+
+.docs-drawer-sheet::-webkit-scrollbar {
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .docs-drawer {
+    timeline-scope: --docs-drawer-fade;
+    animation: fade-docs-drawer-backdrop linear both;
+    animation-timeline: --docs-drawer-fade;
+  }
+
+  .docs-drawer-scroller {
+    scroll-timeline: --docs-drawer-fade x;
+  }
+
+  @property --drawer-backdrop {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+  }
+
+  @keyframes fade-docs-drawer-backdrop {
+    0% {
+      --drawer-backdrop: 1;
+    }
+    100% {
+      --drawer-backdrop: 0;
+    }
+  }
+}

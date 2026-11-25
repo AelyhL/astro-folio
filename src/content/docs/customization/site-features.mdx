@@ -1,0 +1,31 @@
+---
+title: "主题、字体与检索"
+description: "Catppuccin 双色主题、Astro Fonts API 字体加载、图标系统、Pagefind 分区检索与专属页面。"
+order: 1
+---
+
+除基础博客能力外，主题还内置了双色切换、字体优化、图标统一解析与离线全文检索。
+
+## 双色主题与无闪烁切换
+
+全站基于 **Catppuccin Latte**（浅色）与 **Catppuccin Mocha**（深色）色板构建。页面首帧绘制前会同步读取 `localStorage.theme`（支持 `system` → `dark` → `light` 循环切换）并更新 `<meta name="theme-color">`，切换无白屏闪烁。
+
+## 字体加载
+
+正文字体 **Satoshi**（`fontProviders.fontshare()`）与等宽代码字体 **Geist Mono**（`fontProviders.fontsource()`）均通过 `astro.config.ts` 的 Astro Fonts API 在构建期自动拉取并同源打包优化，无需手动维护本地字体文件。
+
+## 图标系统
+
+全站图标支持两类来源，均在构建期按需内联：
+
+1. **Iconify 图标集**：如 `lucide:search`、`mingcute:github-line`、`devicon:astro`。
+2. **本地资源**：放置在 `src/assets/icons/` 下的 `.svg` 或位图文件可直接按相对路径引用（如关于页的工具图标 `tools/zed`、`tools/rex.png`）。
+
+## Pagefind 分区检索
+
+博客、文档与随笔均已接入 Pagefind 静态索引并标记所属分区：在文档页打开搜索弹窗时默认检索 `Docs`，在文章页默认检索 `Blog`，也可一键切换为全站 `All` 检索。
+
+## 专属页面定制
+
+- **`/projects`**：编辑 `src/pages/projects.astro` 中的 `ProjectGrid` 数据。
+- **`/about`**：编辑 `src/pages/about.astro` 中的个人介绍、`ToolGroup` 与 `SkillGroup`。

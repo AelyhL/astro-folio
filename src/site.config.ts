@@ -65,6 +65,7 @@ export const siteConfig: SiteConfig = {
   // },
   /** 顶部导航菜单（顺序即渲染序；`href` 支持站内路径或外部链接） */
   nav: [
+    { label: 'Docs', href: '/docs' },
     { label: 'Blog', href: '/blog' },
     { label: 'Moments', href: '/moments' },
     { label: 'Projects', href: '/projects' },

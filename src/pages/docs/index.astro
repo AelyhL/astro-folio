@@ -1,0 +1,67 @@
+---
+import EmptyState from '../../components/EmptyState.astro';
+import HoverArrow from '../../components/HoverArrow.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../site.config';
+import { getDocGroups, getPublishedDocs } from '../../utils/docs';
+import { url } from '../../utils/url';
+
+const docs = await getPublishedDocs();
+const groups = getDocGroups(docs);
+---
+
+<BaseLayout
+  title="Docs"
+  description={`Documentation for ${siteConfig.title}: setup, configuration, writing, MDX components, and architecture.`}
+  searchScope="docs"
+>
+  <section>
+    <h1 class="page-title">Docs</h1>
+    <p class="mt-2 max-w-2xl text-sm leading-relaxed text-subtext-1 sm:text-base">
+      {siteConfig.title} 的安装、配置、写作与自定义指南。
+    </p>
+  </section>
+
+  {
+    docs.length === 0 ? (
+      <div class="mt-8">
+        <EmptyState>No docs yet.</EmptyState>
+      </div>
+    ) : (
+      <div class="mt-6 space-y-10 border-t border-base-content/10 pt-6">
+        {groups.map((group) => (
+          <section>
+            <div class="mb-4">
+              <h2 class="text-lg font-medium tracking-tight text-base-content">{group.title}</h2>
+              {group.description && (
+                <p class="mt-1 text-sm text-subtext-1">{group.description}</p>
+              )}
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {group.items.map((doc) => (
+                <a
+                  href={url(`/docs/${doc.id}`)}
+                  class="surface group flex flex-col p-5 no-underline transition-colors hover:border-accent/40 hover:bg-surface-hover/50"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-base font-medium text-base-content transition-colors group-hover:text-accent">
+                      {doc.data.title}
+                    </h3>
+                    <HoverArrow
+                      size={16}
+                      class="shrink-0 stroke-subtext-1 transition-colors group-hover:stroke-accent"
+                    />
+                  </div>
+                  <p class="mt-2 line-clamp-2 text-sm leading-relaxed text-subtext-1">
+                    {doc.data.description}
+                  </p>
+                </a>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    )
+  }
+</BaseLayout>

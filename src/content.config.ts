@@ -37,4 +37,15 @@ const moments = defineCollection({
     }),
 });
 
-export const collections = { blog, moments };
+const docs = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/docs' }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    order: z.number().default(999),
+    draft: z.boolean().default(false),
+    language: z.string().optional(),
+  }),
+});
+
+export const collections = { blog, moments, docs };

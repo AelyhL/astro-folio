@@ -1,0 +1,63 @@
+---
+title: "站点配置"
+description: "src/site.config.ts 全量配置项说明与静态资源替换。"
+order: 2
+---
+
+import { url as resolveHref } from '../../../utils/url';
+
+站点信息、时区语言、导航菜单、分页大小、外链、版权卡、RSS 与页脚均集中在 `src/site.config.ts`。如需通过环境变量覆盖部署域名或子路径，请参阅 <a href={resolveHref('/docs/setup/deployment')}>构建与部署</a>。
+
+## 基础信息与区域日期
+
+```ts title="src/site.config.ts"
+export const siteConfig: SiteConfig = {
+  title: 'Astro Folio',
+  // titleDelimiter: ' | ', // 可选，默认 ' | '
+  author: 'Folio',
+  description: 'An astro theme.',
+  siteUrl: 'https://aelyhl.github.io',
+  locale: {
+    lang: 'zh-CN',         // 同时自动派生 og:locale（zh-CN -> zh_CN）
+    timeZone: 'Asia/Shanghai',
+    dateLocale: 'en-US',
+    dateOptions: {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    },
+  },
+  socialCard: '/og-default.jpg',
+};
+```
+
+- **`locale.timeZone`**：全站日期、归档年份与过时提醒统一按此时区计算，不受构建机时区影响。
+- **`locale.dateLocale` & `locale.dateOptions`**：透传给 `Intl.DateTimeFormat`，可自由切换日期格式（如 `'zh-CN'` 配合 `year` / `month` / `day` 或 `dateStyle`）。
+- **`avatar`（可选）**：支持 `src/assets/*`（自动优化）、`public/*` 或远程 `http(s)://` URL；省略时自动探测 `src/assets/avatar.*`。
+- **`head`（可选）**：向 `<head>` 注入自定义 `meta`、`link` 或 `script`（仅 `script` 支持内联 `content`）。
+
+## 顶栏、导航与社交链接
+
+- **`logo`（可选）**：支持单图字符串（`public/*` 或远程 URL）或 `{ light, dark, alt? }` 双色对象；省略则仅显示文字标题。
+- **`nav`**：顶部导航数组，顺序即渲染序，并用于自动生成搜索作用域与返回链接标签。
+- **`social`**：页脚社交图标列表，`icon` 支持 `lucide:*`、`mingcute:*`、`devicon:*` 或 `src/assets/icons/` 本地文件名；`href` 支持外链、站内路径或 `mailto:`。
+
+## 内容、版权与 RSS
+
+| 字段 | 默认示例 | 说明 |
+| --- | --- | --- |
+| `homePostLimit` | `5` | 首页“近期文章”条数 |
+| `sidebarTagLimit` | `18` | 博客侧栏标签云上限 |
+| `blogPageSize` | `8` | 博客列表每页条数 |
+| `momentsPageSize` | `16` | 随笔列表每页条数 |
+| `outdatedNotice` | `true` | 发布/更新满 1 年时显示过时提醒 |
+| `codeLineNumbers` | `false` | 代码块行号开关 |
+| `externalLinks` | `{ newTab: true, marker: '' }` | 正文外链是否新标签页打开及可选尾标（如 `'↗'`） |
+| `license` | `{ enable: true, ... }` | 文末版权卡片开关与协议信息 |
+| `share` | `[]` | 分享按钮：`x`、`bluesky`、`threads`、`facebook`、`linkedin`、`reddit`、`telegram`、`whatsapp`、`weibo`、`qq`、`wechat`（二维码弹层）、`email` |
+| `rss` | `{ enable: true, collections: ['blog'] }` | 控制 `/rss.xml` 开关与收录集合（`'blog'`、`'moments'` 或自定义集合） |
+
+## 页脚与静态资源
+
+- **`footer`**：支持 `poweredBy` 开关、`copyright` 模板（`{year}` 结合 `copyrightSince` 自动计算单年或起始年区间，`{author}` 替换为作者名）与可选 `legal` 备案条目。
+- **静态资源替换**：网站图标位于 `public/favicon.ico` 与 `public/favicon/`；默认分享图位于 `public/og-default.jpg`；默认头像位于 `src/assets/avatar.png`。

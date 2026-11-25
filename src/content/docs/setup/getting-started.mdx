@@ -1,0 +1,80 @@
+---
+title: "快速开始"
+description: "环境要求、依赖安装、本地开发、常用脚本与目录结构。"
+order: 1
+---
+
+import Aside from '../../../components/Aside.astro';
+import TabItem from '../../../components/TabItem.astro';
+import Tabs from '../../../components/Tabs.astro';
+
+Astro Folio 基于 **Astro v7**、**Tailwind CSS v4** 与 **Pagefind** 构建，面向零多余水合的纯静态个人博客。
+
+## 环境要求
+
+<Aside type="caution" title="运行时版本">
+  Astro v7 需要 **Node.js 22.12.0** 或更高版本；项目默认使用 **Bun** 并提交了 `bun.lock`。
+</Aside>
+
+若改用 `pnpm`、`npm` 或 `yarn`，建议先删除根目录 `bun.lock` 再安装依赖，避免混用锁文件。
+
+## 安装与本地开发
+
+<Tabs syncKey="pkg" label="包管理器">
+  <TabItem label="bun">
+    ```bash
+    bun install
+    bun run dev
+    ```
+  </TabItem>
+  <TabItem label="pnpm">
+    ```bash
+    pnpm install
+    pnpm dev
+    ```
+  </TabItem>
+  <TabItem label="npm">
+    ```bash
+    npm install
+    npm run dev
+    ```
+  </TabItem>
+</Tabs>
+
+开发服务器默认运行在 `http://localhost:4321`，支持内容实时重载（`draft: true` 草稿在开发模式下同样可见）。
+
+## 常用脚本
+
+<Aside type="note" title="Bun 命令约定">
+  使用 Bun 时请运行 `bun run build` 与 `bun run test`，不要直接执行 `bun build` 或 `bun test`（后者会跳过搜索索引脚本与 `node --test`）。
+</Aside>
+
+| 脚本 | 实际命令 | 用途 |
+| --- | --- | --- |
+| `bun run dev` | `astro dev` | 启动本地开发服务器 |
+| `bun run build` | `astro build && node scripts/build-search.mjs` | 构建静态站点并生成 Pagefind 索引 |
+| `bun run preview` | `astro preview` | 本地预览 `./dist` 生产产物 |
+| `bun run check` | `astro check && biome check .` | 运行 Astro 类型检查与 Biome 校验 |
+| `bun run test` | `node --test tests/*.test.ts` | 运行全部单元测试 |
+| `bun run clean` | `node scripts/clean.mjs` | 清理 `dist/`、`.astro/` 等缓存 |
+
+## 目录结构
+
+```plaintext
+.
+├── astro.config.ts        # Astro、Markdown、Shiki 与 Vite 配置
+├── biome.json             # 格式化与 Lint 规则
+├── public/                # 网站图标与默认 og-default.jpg
+├── scripts/               # Pagefind 索引与清理脚本
+├── src/
+│   ├── site.config.ts     # 全站配置入口
+│   ├── content.config.ts  # blog / moments / docs 集合 Schema
+│   ├── content/           # 博客、随笔与文档源目录
+│   ├── assets/            # 头像、封面与工具图标
+│   ├── components/        # 页面组件与可复用 MDX 组件
+│   ├── layouts/           # 页面布局壳层
+│   ├── pages/             # 页面路由与 RSS / robots / manifest 端点
+│   ├── styles/            # 主题色板、字体与全局样式
+│   └── utils/             # 日期、URL、标签、检索与生命周期工具
+└── tests/                 # 单元测试
+```

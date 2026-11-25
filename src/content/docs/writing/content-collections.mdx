@@ -1,0 +1,53 @@
+---
+title: "内容写作"
+description: "博客、随笔与文档三个内容集合的 Frontmatter 字段、路径约定与排序规则。"
+order: 1
+---
+
+站点内容存放在 `src/content/` 下的 `blog`、`moments` 与 `docs` 三个集合中，构建期自动校验字段类型。
+
+## 博客文章（`src/content/blog/`）
+
+支持 `.md` 与 `.mdx` 文件，文件名即路由 `/blog/<slug>`，列表按有效日期（`updatedDate ?? publishDate`）降序排列，归档页按年份分组。
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | :-: | --- |
+| `title` | `string` | 是 | 文章标题 |
+| `description` | `string` | 是 | 文章摘要与 SEO 描述 |
+| `publishDate` | `date` | 是 | 发布日期（YAML 日期或带时间字符串） |
+| `updatedDate` | `date` | 否 | 更新日期；跨天时展示“Updated ...” |
+| `tags` | `string[]` | 否 | 默认 `[]`；支持大小写自动归并及 `C++` / `C#` 映射 |
+| `draft` | `boolean` | 否 | 默认 `false`；`true` 时仅开发模式可见 |
+| `cover` | `image \| object` | 否 | 相对图片路径或 `{ src, alt?, color? }`（`color` 控制顶部光晕） |
+| `outdatedNotice` | `boolean` | 否 | 默认 `true`；设为 `false` 可豁免过时提醒 |
+| `license` | `boolean` | 否 | 设为 `false` 可单篇关闭文末版权卡 |
+| `language` | `string` | 否 | 覆写文章节点 `lang` 属性 |
+
+## 随笔时间流（`src/content/moments/`）
+
+每条随笔为一个 `.md` 文件，按 `publishDate` 降序展示在 `/moments`：
+
+- **`publishDate`（必填）**：支持带时间的 ISO 字符串（如 `2026-11-22 15:10:00+08:00`）或纯日期（`2026-11-22`，渲染时不附加默认时分）。
+- **`images`（可选，最多 9 张）**：自动按数量排布为单图、双图、三图或九宫格，点击打开灯箱并支持 `1 / N` 翻页。
+
+```markdown title="src/content/moments/2026-11-22-note.md"
+---
+publishDate: 2026-11-22 15:10:00+08:00
+images:
+  - ../../assets/cover-demo.png
+---
+
+支持行内代码、引用块、KaTeX 公式以及最多 9 张配图。
+```
+
+## 文档页面（`src/content/docs/`）
+
+支持按子目录分组存放 `.md` / `.mdx` 文件，例如 `setup/getting-started.mdx` 会生成 `/docs/setup/getting-started`：
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | :-: | --- |
+| `title` | `string` | 是 | 文档标题与侧边栏名称 |
+| `description` | `string` | 是 | 文档简介（同步显示在概览卡片与页头） |
+| `order` | `number` | 否 | 同分组内的排序权重（升序，默认 `999`） |
+| `draft` | `boolean` | 否 | 默认 `false`；`true` 时仅开发模式可见 |
+| `language` | `string` | 否 | 覆写文档节点 `lang` 属性 |

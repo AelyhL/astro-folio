@@ -1,0 +1,41 @@
+---
+title: "构建与部署"
+description: "静态构建流程、构建环境变量以及主流托管平台配置。"
+order: 3
+---
+
+import Steps from '../../../components/Steps.astro';
+
+Astro Folio 以纯静态模式（`output: 'static'`）构建，最终将全部页面、优化图片、RSS/Sitemap 与 Pagefind 索引输出至 `./dist`。
+
+## 构建与预览流程
+
+<Steps>
+1. 执行静态类型与代码检查：`bun run check`。
+2. 执行生产构建：`bun run build`（自动运行 `astro build` 与 Pagefind 索引生成）。
+3. 本地验证产物：`bun run preview`。
+</Steps>
+
+## 环境变量覆盖
+
+无需修改 `src/site.config.ts`，可通过构建环境变量覆盖部署路径规则：
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `SITE_URL` | `siteConfig.siteUrl` | 覆盖规范链接、OG、Sitemap 与 RSS 使用的站点域名 |
+| `BASE_PATH` | `'/'` | 设置子路径部署前缀（如 `'/astro-folio'`） |
+| `TRAILING_SLASH` | `'never'` | 设为 `'always'` 时统一生成带尾斜杠链接，适配 GitHub/GitLab Pages 目录跳转 |
+
+子路径部署示例：
+
+```bash
+SITE_URL=https://username.github.io \
+BASE_PATH=/astro-folio \
+TRAILING_SLASH=always \
+bun run build
+```
+
+## 托管平台参考
+
+- **GitHub Pages**：在 Workflow 中配置 Bun（或 Node 22+），执行 `bun install && bun run build` 并发布 `./dist`；非根域名仓库记得设置 `BASE_PATH` 与 `TRAILING_SLASH=always`。
+- **Cloudflare Pages / Vercel / Netlify**：构建命令填 `bun run build`（或 `pnpm build` / `npm run build`），输出目录填 `dist`；若平台默认 Node 低于 `22.12`，请设置 `NODE_VERSION=22`。

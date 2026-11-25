@@ -1,0 +1,32 @@
+---
+import { type CollectionEntry, render } from 'astro:content';
+import DocsLayout from '../../layouts/DocsLayout.astro';
+import { getAdjacentDocs, getDocGroups, getPublishedDocs } from '../../utils/docs';
+
+export async function getStaticPaths() {
+  const docs = await getPublishedDocs();
+  const groups = getDocGroups(docs);
+
+  return docs.map((doc) => {
+    const { prev, next } = getAdjacentDocs(docs, doc.id);
+    return {
+      params: { slug: doc.id },
+      props: { doc, groups, prev, next },
+    };
+  });
+}
+
+interface Props {
+  doc: CollectionEntry<'docs'>;
+  groups: ReturnType<typeof getDocGroups>;
+  prev?: CollectionEntry<'docs'>;
+  next?: CollectionEntry<'docs'>;
+}
+
+const { doc, groups, prev, next } = Astro.props;
+const { Content, headings } = await render(doc);
+---
+
+<DocsLayout entry={doc} headings={headings} groups={groups} prev={prev} next={next}>
+  <Content />
+</DocsLayout>

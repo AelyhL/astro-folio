@@ -1,0 +1,30 @@
+---
+title: "架构与维护"
+description: "构建期管线、零水合生命周期约定、服务端边界隔离以及按需移除 Docs。"
+order: 2
+---
+
+Astro Folio 将解析、排版与索引尽可能留在构建期，客户端仅保留轻量原生脚本。
+
+## 构建期增强管线
+
+- **Markdown 处理**：`astro.config.ts` 使用 `@astrojs/markdown-satteri` 配合 `src/utils/markdown-plugins.ts` 完成代码块 `title` 提取、语言大小写保留、标题 ID 生成与外链安全属性注入。
+- **按需样式与图表**：`src/utils/math.ts` 的 `detectMath()` 仅在包含数学公式的页面注入 KaTeX CSS；`BaseLayout.astro` 仅在存在 `.mermaid` 节点时动态加载 `src/utils/mermaid-renderer.ts`。
+- **代码复制委托**：`src/utils/shell.ts` 在 `#main-content` 存在 `.code-block button.code-copy` 时按需懒加载 `src/utils/clipboard.ts`（`bindCodeCopy`），统一覆盖文章、文档与随笔流的代码复制与 Toast 反馈。
+
+## 客户端生命周期与边界隔离
+
+- **`onPageLoad(setup, cleanup)`**（`src/utils/lifecycle.ts`）：全局共享的原生 MPA 生命周期注册表（`DOMContentLoaded` / `pageshow` bfcache 恢复初始化，并在 `pagehide` 自动执行 `cleanup` 与中止共享 `AbortSignal`），确保交互监听与观察器在离页或进入 bfcache 时干净回收。
+- **全局壳整合与控制器懒加载**：顶栏、主题切换、Toast 与触发器收口为单一 `src/utils/shell.ts` 入口以减少首屏模块请求数；`SearchModal`、`Lightbox` 与 Mermaid 渲染器（`src/utils/search-modal.ts`、`src/utils/lightbox.ts`、`src/utils/mermaid-renderer.ts`）拆分为独立 chunk 按需 / 空闲加载。
+- **`bindScrollLayout`**：统一调度 `BackToTop` 与 `TableOfContents` 的 `requestAnimationFrame` 节流与高度重测。
+- **服务端隔离**：`date-core.ts` 与 `sections.ts` 保持对 `siteConfig` 的零依赖以供浏览器按需导入；依赖 `siteConfig` 的 `date.ts` 与 `site-sections.ts` 仅运行于服务端，防止站点配置打入客户端 bundle。
+
+> 注意：Biome 对 `.astro` 文件关闭了 `noUnusedImports` 与 `noUnusedVariables`，改动组件或布局时请手工核查清理多余导入。
+
+## 按需移除 Docs 模块
+
+如果不需要文档系统，可按以下三步移除：
+
+1. 在 `src/site.config.ts` 的 `nav` 数组中删除 `{ label: 'Docs', href: '/docs' }`。
+2. 删除 `src/pages/docs/`、`src/content/docs/`、`src/layouts/DocsLayout.astro`、`src/components/DocsSidebar.astro`、`src/utils/docs.ts`，并移除 `src/content.config.ts` 中的 `docs` 集合定义。
+3. 可选清理 `src/styles/global.css` 末尾的 `.docs-drawer*` 抽屉样式。

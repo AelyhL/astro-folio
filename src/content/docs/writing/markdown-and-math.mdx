@@ -1,0 +1,41 @@
+---
+title: "Markdown、代码与公式"
+description: "Shiki 双色代码高亮、代码块标题、Mermaid 图表、KaTeX 公式与图片灯箱。"
+order: 2
+---
+
+站点正文支持标准 Markdown、GFM 语法以及丰富的构建期增强能力。
+
+## 代码块与标题栏
+
+代码高亮采用 **Catppuccin Latte / Mocha** 双色主题并随全站明暗模式同步切换。在语言后添加 `title="..."` 可在代码块顶部显示文件名或标题，右上角自带一键复制按钮：
+
+```ts title="src/site.config.ts"
+export const siteConfig = {
+  title: 'Astro Folio',
+  codeLineNumbers: false, // 设为 true 可全局开启代码块行号
+};
+```
+
+## Mermaid 图表
+
+使用 `mermaid` 代码围栏即可绘制流程图或时序图，仅在包含图表的页面按需渲染并随主题切换自动重绘：
+
+```mermaid
+flowchart LR
+  Write["编写 Markdown / MDX"] --> Build["构建期渲染代码与公式"]
+  Build --> Mermaid["客户端按需渲染 Mermaid"]
+```
+
+## KaTeX 数学公式
+
+支持行内公式 $E = mc^2$、块级 `$$...$$` 公式与 ```` ```math ```` 代码围栏（未包含公式的页面不会额外加载 KaTeX 样式表）：
+
+$$
+\int_{-\infty}^{+\infty} e^{-x^2}\,dx = \sqrt{\pi}
+$$
+
+## 外链与图片灯箱
+
+- **外部链接**：正文中指向站外的 `http(s)://` 链接会自动在新标签页打开（可由 `siteConfig.externalLinks` 统一控制行为与尾标）。
+- **图片灯箱**：正文图片与随笔配图点击即可放大预览，支持键盘左右翻页与缩放。
