@@ -302,18 +302,23 @@
    ========================================================================== */
 /* Pinned to the viewport so the rubber-band overscroll strip (which only paints
    the canvas plus viewport-fixed layers) shows this tint instead of a flat edge.
-   z-30 keeps it above all in-content layers (sticky summaries, card overlays at
-   z-10/20) so the tint covers them uniformly, while chrome layers (header,
-   drawers, toasts at z-40/50) stay untinted. */
+   Keep the tint behind page content so it colors the background without washing
+   out text or images; chrome layers (header, drawers, toasts at z-40/50) stay above it. */
 .page-glow {
   position: fixed;
   inset: 0;
-  z-index: 30;
+  z-index: 0;
   pointer-events: none;
   background-image: linear-gradient(
     color-mix(in oklab, var(--page-glow-color, var(--color-accent)) 25%, transparent),
     transparent
   );
+}
+
+.page-glow ~ #main-content,
+.page-glow ~ footer {
+  position: relative;
+  z-index: 1;
 }
 
 @supports (animation-timeline: scroll()) and (animation-range: 0px 100dvh) {
