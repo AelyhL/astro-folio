@@ -1,43 +1,79 @@
-# Astro Starter Kit: Minimal
+# Astro Folio
 
-```sh
-bun create astro@latest -- --template minimal
-```
+A blog theme built with [Astro](https://astro.build).
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Local development
 
-## 🚀 Project Structure
+### Environment requirements
 
-Inside of your Astro project, you'll see the following folders and files:
+> [!WARNING]
+> Astro v7 requires Node.js 22.12.0 or newer.
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
+You can choose one of the following runtimes for local development:
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+- [Bun](https://bun.sh/) (default, `bun.lock` committed)
+- [Node.js](https://nodejs.org/) (`pnpm`, `npm`, or `yarn` — remove `bun.lock` if you switch package managers)
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+### Getting started
 
-Any static assets, like images, can be placed in the `public/` directory.
+1. Clone the repository and edit `src/site.config.ts` to customize site metadata, navigation, social links, pagination, RSS, license card, and footer:
 
-## 🧞 Commands
+   ```shell
+   git clone https://github.com/AelyhL/astro-folio.git
+   cd astro-folio
+   ```
 
-All commands are run from the root of the project, from a terminal:
+2. Install dependencies and start the development server:
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `bun install`             | Installs dependencies                            |
-| `bun dev`             | Starts local dev server at `localhost:4321`      |
-| `bun build`           | Build your production site to `./dist/`          |
-| `bun preview`         | Preview your build locally, before deploying     |
-| `bun astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `bun astro -- --help` | Get help using the Astro CLI                     |
+   ```shell
+   bun install
+   bun run dev
+   ```
 
-## 👀 Want to learn more?
+   The dev server runs at <http://localhost:4321>. Visit `/docs` in the running site for full built-in documentation.
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+### Creating content
+
+- Blog posts (`.md` / `.mdx`): `src/content/blog/`
+- Moments notes (`.md`): `src/content/moments/`
+- Documentation pages (`.md` / `.mdx`): `src/content/docs/`
+- Static pages: `src/pages/projects.astro` and `src/pages/about.astro`
+- Avatar: replace `src/assets/avatar.png` (auto-detected) or configure `siteConfig.avatar`
+
+### Useful scripts
+
+| Action | Bun | pnpm | npm | yarn |
+| :--- | :--- | :--- | :--- | :--- |
+| Dev server | `bun run dev` | `pnpm dev` | `npm run dev` | `yarn dev` |
+| Type & lint check | `bun run check` | `pnpm check` | `npm run check` | `yarn run check` |
+| Unit tests | `bun run test` | `pnpm test` | `npm test` | `yarn test` |
+| Production build | `bun run build` | `pnpm build` | `npm run build` | `yarn build` |
+| Preview build | `bun run preview` | `pnpm preview` | `npm run preview` | `yarn preview` |
+| Clean build artifacts | `bun run clean` | `pnpm clean` | `npm run clean` | `yarn clean` |
+
+> [!NOTE]
+> With Bun, always run `bun run build` and `bun run test` rather than `bun build` / `bun test` (which invoke Bun's built-in bundler and test runner).
+
+## Deployment
+
+Run `bun run build` to output the static site and Pagefind search index to `./dist` (or `bun run preview` to preview locally), then deploy `./dist` to any static host.
+
+- Refer to the [Astro Deployment Guide](https://docs.astro.build/en/guides/deploy/) for platform-specific steps.
+- Supported environment variables:
+  - `SITE_URL` — overrides `siteConfig.siteUrl` for canonical, Open Graph, sitemap, and RSS URLs.
+  - `BASE_PATH` — sets Astro's `base` option (defaults to `/`) for subpath deployments such as `https://username.github.io/repo-name/`.
+  - `TRAILING_SLASH` — set to `always` for subpath hosts requiring trailing slashes (defaults to `never`).
+  - `NODE_VERSION` — set on hosting platforms whose default Node version is below `22.12`.
+
+## Thanks
+
+The UI design and page layout are inspired by [Astro Theme Pure](https://github.com/cworld1/astro-theme-pure).
+
+- [Astro](https://astro.build)
+- [Catppuccin](https://catppuccin.com)
+- [Tailwind CSS](https://tailwindcss.com)
+- [Pagefind](https://pagefind.app)
+
+## License
+
+This project is licensed under the [Apache 2.0 License](./LICENSE).
